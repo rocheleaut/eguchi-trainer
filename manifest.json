@@ -1,0 +1,10 @@
+{
+  "name": "Eguchi Perfect Pitch Trainer",
+  "short_name": "Eguchi Pitch",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2c303a",
+  "theme_color": "#22262f",
+  "icons": []
+}

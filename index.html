@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Eguchi Pitch" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Eguchi Perfect Pitch Trainer</title>
+  <style>
+    :root {
+      --bg: #2c303a;
+      --header: #22262f;
+      --card: #343946;
+      --btn: #404858;
+      --btn-hover: #525e74;
+      --border: #586278;
+      --text: #f2f5fa;
+      --muted: #b4bed0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, sans-serif;
+      transition: background-color 0.08s linear;
+    }
+
+    header {
+      background-color: var(--header);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      padding: max(12px, env(safe-area-inset-top)) 16px 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: background-color 0.08s linear;
+    }
+
+    .header-text h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .header-text p {
+      margin: 3px 0 0 0;
+      font-size: 0.8rem;
+      opacity: 0.85;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      background: var(--btn);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    button:active, button.active-pill {
+      outline: 2px solid #ffffff;
+      filter: brightness(1.18);
+    }
+
+    .btn-green { background: #2a7652; }
+    .btn-blue { background: #3062a8; }
+    .btn-indigo { background: #3e528a; }
+    .btn-purple { background: #5a488e; }
+    .btn-rust { background: #7e4836; }
+    .btn-red { background: #af3a3a; }
+
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px 14px max(24px, env(safe-area-inset-bottom)) 14px;
+    }
+
+    .hidden { display: none !important; }
+
+    .status-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .swatch {
+      width: 42px;
+      height: 42px;
+      border-radius: 9px;
+      border: 1px solid rgba(255,255,255,0.6);
+      flex-shrink: 0;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .menu-grid { grid-template-columns: 1fr; }
+    }
+
+    .menu-btn {
+      text-align: left;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .menu-btn .sub {
+      font-size: 0.78rem;
+      font-weight: 400;
+      opacity: 0.85;
+    }
+
+    .pad-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin: 10px auto 16px auto;
+    }
+
+    @media (max-width: 560px) {
+      .pad-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+    }
+
+    .chord-pad {
+      border-radius: 11px;
+      padding: 10px 6px;
+      min-height: 86px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      touch-action: none;
+      transition: transform 0.05s ease, filter 0.05s ease;
+    }
+
+    .chord-pad.pressed {
+      transform: scale(0.95);
+      border: 3px solid #ffffff;
+      filter: brightness(1.16);
+    }
+
+    .chord-pad.locked {
+      background: #242831;
+      border: 1px solid #3c424e;
+      color: #707888;
+      font-size: 0.78rem;
+    }
+
+    .chord-pad .hk { font-size: 0.95rem; font-weight: 800; }
+    .chord-pad .cname { font-size: 0.88rem; font-weight: 700; margin-top: 2px; }
+    .chord-pad .mname { font-size: 0.7rem; opacity: 0.9; margin-top: 2px; }
+    .chord-pad .notes { font-family: ui-monospace, Menlo, monospace; font-size: 0.68rem; margin-top: 3px; }
+
+    .rainbow-word span:nth-child(1) { color: #f55555; }
+    .rainbow-word span:nth-child(2) { color: #fad241; }
+    .rainbow-word span:nth-child(3) { color: #5fa5ff; }
+    .rainbow-word span:nth-child(4) { color: #50d778; }
+    .rainbow-word span:nth-child(5) { color: #ff9b41; }
+    .rainbow-word span:nth-child(6) { color: #c882fa; }
+
+    .piano-wrapper {
+      background: #16181e;
+      border: 2px solid #5f687c;
+      border-radius: 12px;
+      padding: 8px 8px 10px 8px;
+      touch-action: none;
+    }
+
+    .piano-felt {
+      height: 5px;
+      background: #96242a;
+      border-radius: 2px;
+      margin-bottom: 1px;
+    }
+
+    .piano-keys {
+      position: relative;
+      height: 142px;
+      display: flex;
+      gap: 2px;
+      touch-action: none;
+    }
+
+    .white-key {
+      flex: 1;
+      height: 100%;
+      background: #f4f5f8;
+      color: #555c6a;
+      border: 1px solid #373c46;
+      border-radius: 0 0 6px 6px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 5px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      touch-action: none;
+    }
+
+    .black-key {
+      position: absolute;
+      top: 0;
+      height: 61%;
+      background: #1a1c22;
+      color: #b9c0ce;
+      border: 1px solid #0a0c10;
+      border-radius: 0 0 5px 5px;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 4px;
+      font-size: 0.56rem;
+      font-weight: 700;
+      line-height: 1.05;
+      touch-action: none;
+    }
+
+    .white-key.lit, .black-key.lit {
+      border: 2px solid #ffffff;
+    }
+
+    .drill-card {
+      border-radius: 16px;
+      border: 2px solid rgba(255,255,255,0.85);
+      padding: 28px 18px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      margin: 14px 0 18px 0;
+    }
+
+    .drill-card h2 { margin: 0; font-size: 1.55rem; }
+    .drill-card .sub1 { font-size: 1.1rem; font-weight: 700; }
+    .drill-card .sub2 { font-size: 0.95rem; font-weight: 600; }
+    .drill-card .hint { font-size: 0.82rem; opacity: 0.9; margin-top: 6px; }
+
+    .drill-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    .drill-controls button {
+      min-height: 62px;
+      font-size: 1rem;
+    }
+
+    .panel-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .panel-box h3 { margin: 0 0 8px 0; color: #87d7fa; font-size: 1.05rem; }
+    .panel-box ul { margin: 0; padding-left: 18px; line-height: 1.48; font-size: 0.9rem; }
+    .panel-box li { margin-bottom: 6px; }
+    .mono-row { font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  </style>
+</head>
+<body>
+
+<header id="appHeader">
+  <div class="header-text">
+    <h1 id="headerTitle">Eguchi Perfect Pitch Trainer</h1>
+    <p id="headerSub">Checking audio samples...</p>
+  </div>
+  <div class="header-actions" id="headerActions"></div>
+</header>
+
+<main>
+  <!-- VIEW 1: MAIN MENU -->
+  <section id="viewMenu">
+    <div class="status-card">
+      <div class="swatch" id="menuSwatch"></div>
+      <div>
+        <div id="menuLevelTitle" style="font-weight:700; font-size:0.95rem;"></div>
+        <div id="menuLevelStats" style="font-size:0.8rem; color:var(--muted); margin-top:3px;"></div>
+      </div>
+    </div>
+
+    <div class="menu-grid">
+      <button class="menu-btn btn-green" onclick="app.startAutoDrill()">
+        <span>[1] Start Current Training Session</span>
+        <span class="sub">Recommended daily 20-trial drill for active stage</span>
+      </button>
+      <button class="menu-btn btn-blue" onclick="app.openFreeplay(false)">
+        <span>[2] Easy Play: Active Color Pads</span>
+        <span class="sub" id="menuFpActiveSub">Color pads + Sustain pedal + 2-octave piano</span>
+      </button>
+      <button class="menu-btn btn-indigo" onclick="app.openFreeplay(true)">
+        <span>[3] Easy Play: All 14 Color Pads</span>
+        <span class="sub">Full 14-chord color board + 2-octave clickable piano</span>
+      </button>
+      <button class="menu-btn" onclick="app.startDrill('primed')">
+        <span>[4] Stage 3a: Primed Single Notes</span>
+        <span class="sub">Hold Chord [Space], hold Note [Cmd] to decompose</span>
+      </button>
+      <button class="menu-btn" onclick="app.startDrill('middle')">
+        <span>[5] Stage 3b: Middle Single Notes (C4-E5)</span>
+        <span class="sub">Unprimed single-tone identification in middle register</span>
+      </button>
+      <button class="menu-btn" onclick="app.startDrill('multioctave')">
+        <span>[6] Stage 4a: Multi-Octave Drill (C2-C7)</span>
+        <span class="sub">Generalize pitch chroma across low and high octaves</span>
+      </button>
+      <button class="menu-btn btn-rust" onclick="app.startDrill('verify30')">
+        <span>[7] Stage 4b: 30-Trial Criterion Test</span>
+        <span class="sub">Official unprimed, zero-feedback 30/30 mastery test</span>
+      </button>
+      <button class="menu-btn" onclick="app.showView('progress')">
+        <span>[8] Unlock Next Chord &amp; Progression</span>
+        <span class="sub">Advance to next chord or toggle black-key inversions</span>
+      </button>
+      <button class="menu-btn" onclick="app.showView('history')">
+        <span>[9] View Session History</span>
+        <span class="sub">Inspect past session accuracy and milestones</span>
+      </button>
+      <button class="menu-btn btn-purple" onclick="app.showView('instructions')">
+        <span>[0] Instructions &amp; Protocol Guide</span>
+        <span class="sub">Detailed Eguchi method rules, mastery gates, and controls</span>
+      </button>
+    </div>
+    <div id="statusBanner" style="margin-top:12px; font-weight:700; color:#82e6a5; font-size:0.9rem;"></div>
+  </section>
+
+  <!-- VIEW 2: FREE PLAY -->
+  <section id="viewFreeplay" class="hidden">
+    <div class="pad-grid" id="padGrid"></div>
+    <div class="piano-wrapper">
+      <div class="piano-felt"></div>
+      <div class="piano-keys" id="pianoKeys"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: DRILL / TEST -->
+  <section id="viewDrill" class="hidden">
+    <div class="drill-card" id="drillCard"></div>
+    <div class="drill-controls" id="drillControls"></div>
+  </section>
+
+  <!-- VIEW 4: PROGRESSION -->
+  <section id="viewProgress" class="hidden">
+    <div class="panel-box" id="unlockBox"></div>
+    <div class="panel-box" id="inversionsBox"></div>
+  </section>
+
+  <!-- VIEW 5: HISTORY -->
+  <section id="viewHistory" class="hidden">
+    <div class="panel-box" id="historyBox"></div>
+  </section>
+
+  <!-- VIEW 6: INSTRUCTIONS -->
+  <section id="viewInstructions" class="hidden">
+    <div class="panel-box">
+      <h3>1. Daily Session Rules (Ages 2–6)</h3>
+      <ul>
+        <li>Run 4 to 5 micro-sessions per day, each lasting 2 to 5 minutes (~20–25 trials).</li>
+        <li>Keep the screen hidden from the child during drills (or tap <strong>Hide Answer [B]</strong>).</li>
+        <li>Never give a reference pitch or play scales before testing; always use the same tuning.</li>
+      </ul>
+    </div>
+    <div class="panel-box">
+      <h3>2. Stage Progression &amp; Mastery Gates (Detailed)</h3>
+      <ul>
+        <li><strong>Stage 1 — Anchor Chord #1 (Red: C4-E4-G4):</strong> Play only Red across all daily sessions for at least 14 days while the child holds up or names a Red flag, until recognition is completely automatic.</li>
+        <li><strong>Stage 1 — Sequential White-Key Chords (#2–#9):</strong> Introduce one fixed-inversion triad at a time (#2 Yellow C4-F4-A4 through #9 Brown G4-C5-E5). Never unlock the next chord until the child achieves 100% accuracy across all active chords for &ge;10 sessions AND &ge;14 days have elapsed.</li>
+        <li><strong>Stage 2 — Pitch-Name Transition &amp; Black Keys (#10–#14):</strong> Upon unlocking #10 (Gray: A3-C#4-E4), drop all color names and use musical pitch names for all chords. Add the 5 black-key root triads one by one under the same 100% + 14-day gate; enable fallback inversions in Menu [8] only if a chord is persistently confused.</li>
+        <li><strong>Stage 3 — Single-Tone Decomposition:</strong> Once all 14 chords are at 100%, use Stage 3a (Menu [4]) to hold the parent chord [Space] and then hold an isolated component note [Cmd / Hold Note] for the child to name. Once effortless, advance to Stage 3b (Menu [5]) for unprimed single notes across C4-E5.</li>
+        <li><strong>Stage 4 — Multi-Octave &amp; 30-Trial Verification:</strong> Expand isolated single-tone drills across low and high octaves (C2-C7) in Menu [6]. Pass the unprimed, zero-feedback 30/30 Criterion Test (Menu [7]), then continue brief daily check-ins until age 9 to lock in permanent encoding.</li>
+      </ul>
+    </div>
+    <div class="panel-box">
+      <h3>3. Touch &amp; Keyboard Controls</h3>
+      <ul>
+        <li><strong>Free Play:</strong> Tap/hold any color pad, hotkey ([1]-[9], [Q]-[T], [0] Random), or piano key (F3-F5). Toggle or hold <strong>Sustain Pedal [Space]</strong> to sustain all chords and clicked piano notes; toggle <strong>Arp 1/3s [A]</strong> or hold <strong>Hold Flip [Opt]</strong> to invert arpeggio on the fly.</li>
+        <li><strong>Drills:</strong> Hold <strong>Hold to Play [Space]</strong> to sound the chord/note (in Stage 3a, hold <strong>Hold Note [Cmd]</strong> for the isolated note). Score with <strong>Correct [Y]</strong> or <strong>Wrong [N]</strong>.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script>
+const NOTE_TO_SEMITONE = {
+  C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3,
+  E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8,
+  Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11
+};
+const SEMITONE_TO_NAME = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+const SEMITONE_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+const COLOR_RGB = {
+  "Red": [218, 48, 48],
+  "Yellow": [242, 206, 38],
+  "Blue": [44, 112, 224],
+  "Black": [28, 30, 35],
+  "Green": [42, 174, 82],
+  "Orange": [238, 128, 34],
+  "Purple": [144, 66, 198],
+  "Pink": [244, 146, 182],
+  "Brown": [136, 86, 52],
+  "Gray": [148, 154, 160],
+  "Tan": [210, 180, 140],
+  "Light Green": [145, 228, 152],
+  "Light Purple": [194, 164, 234],
+  "Sky Blue": [122, 204, 244],
+  "Gray-1": [135, 140, 145],
+  "Gray-2": [165, 170, 175],
+  "Tan-1": [195, 165, 125],
+  "Tan-2": [220, 195, 155],
+  "Light Green-1": [130, 215, 135],
+  "Light Green-2": [165, 240, 170],
+  "Light Purple-1": [180, 150, 220],
+  "Light Purple-2": [210, 180, 245],
+  "Sky Blue-1": [110, 190, 230],
+  "Sky Blue-2": [145, 218, 250]
+};
+
+const CURRICULUM_CHORDS = [
+  { index: 1,  hotkey: "1", code: "C_root",  color: "Red",          musicalName: "C Major (Root)",     notes: ["C4", "E4", "G4"],   triadNotes: ["C4", "E4", "G4"] },
+  { index: 2,  hotkey: "2", code: "F_2nd",   color: "Yellow",       musicalName: "F Major (2nd Inv)",  notes: ["C4", "F4", "A4"],   triadNotes: ["F4", "A4", "C4"] },
+  { index: 3,  hotkey: "3", code: "G_1st",   color: "Blue",         musicalName: "G Major (1st Inv)",  notes: ["B3", "D4", "G4"],   triadNotes: ["G4", "B3", "D4"] },
+  { index: 4,  hotkey: "4", code: "F_1st",   color: "Black",        musicalName: "F Major (1st Inv)",  notes: ["A3", "C4", "F4"],   triadNotes: ["F4", "A3", "C4"] },
+  { index: 5,  hotkey: "5", code: "G_2nd",   color: "Green",        musicalName: "G Major (2nd Inv)",  notes: ["D4", "G4", "B4"],   triadNotes: ["G4", "B4", "D4"] },
+  { index: 6,  hotkey: "6", code: "C_1st",   color: "Orange",       musicalName: "C Major (1st Inv)",  notes: ["E4", "G4", "C5"],   triadNotes: ["C5", "E4", "G4"] },
+  { index: 7,  hotkey: "7", code: "F_root",  color: "Purple",       musicalName: "F Major (Root)",     notes: ["F4", "A4", "C5"],   triadNotes: ["F4", "A4", "C5"] },
+  { index: 8,  hotkey: "8", code: "G_root",  color: "Pink",         musicalName: "G Major (Root)",     notes: ["G4", "B4", "D5"],   triadNotes: ["G4", "B4", "D5"] },
+  { index: 9,  hotkey: "9", code: "C_2nd",   color: "Brown",        musicalName: "C Major (2nd Inv)",  notes: ["G4", "C5", "E5"],   triadNotes: ["C5", "E5", "G4"] },
+  { index: 10, hotkey: "q", code: "A_root",  color: "Gray",         musicalName: "A Major (Root)",     notes: ["A3", "C#4", "E4"],  triadNotes: ["A3", "C#4", "E4"] },
+  { index: 11, hotkey: "w", code: "D_root",  color: "Tan",          musicalName: "D Major (Root)",     notes: ["D4", "F#4", "A4"],  triadNotes: ["D4", "F#4", "A4"] },
+  { index: 12, hotkey: "e", code: "E_root",  color: "Light Green",  musicalName: "E Major (Root)",     notes: ["E4", "G#4", "B4"],  triadNotes: ["E4", "G#4", "B4"] },
+  { index: 13, hotkey: "r", code: "Bb_root", color: "Light Purple", musicalName: "Bb Major (Root)",    notes: ["Bb3", "D4", "F4"],  triadNotes: ["Bb3", "D4", "F4"] },
+  { index: 14, hotkey: "t", code: "Eb_root", color: "Sky Blue",     musicalName: "Eb Major (Root)",    notes: ["Eb4", "G4", "Bb4"], triadNotes: ["Eb4", "G4", "Bb4"] }
+];
+
+const BLACK_KEY_INVERSIONS = {
+  A_root: [
+    { index: 15, hotkey: "a", code: "A_1st",  color: "Gray-1",         musicalName: "A Major (1st Inv)",  notes: ["C#4", "E4", "A4"],  triadNotes: ["A4", "C#4", "E4"] },
+    { index: 16, hotkey: "s", code: "A_2nd",  color: "Gray-2",         musicalName: "A Major (2nd Inv)",  notes: ["E4", "A4", "C#5"],  triadNotes: ["A4", "C#5", "E4"] }
+  ],
+  D_root: [
+    { index: 17, hotkey: "d", code: "D_1st",  color: "Tan-1",          musicalName: "D Major (1st Inv)",  notes: ["F#4", "A4", "D5"],  triadNotes: ["D5", "F#4", "A4"] },
+    { index: 18, hotkey: "f", code: "D_2nd",  color: "Tan-2",          musicalName: "D Major (2nd Inv)",  notes: ["A3", "D4", "F#4"],  triadNotes: ["D4", "F#4", "A3"] }
+  ],
+  E_root: [
+    { index: 19, hotkey: "g", code: "E_1st",  color: "Light Green-1",  musicalName: "E Major (1st Inv)",  notes: ["G#4", "B4", "E5"],  triadNotes: ["E5", "G#4", "B4"] },
+    { index: 20, hotkey: "h", code: "E_2nd",  color: "Light Green-2",  musicalName: "E Major (2nd Inv)",  notes: ["B3", "E4", "G#4"],  triadNotes: ["E4", "G#4", "B3"] }
+  ],
+  Bb_root: [
+    { index: 21, hotkey: "z", code: "Bb_1st", color: "Light Purple-1", musicalName: "Bb Major (1st Inv)", notes: ["D4", "F4", "Bb4"],  triadNotes: ["Bb4", "D4", "F4"] },
+    { index: 22, hotkey: "x", code: "Bb_2nd", color: "Light Purple-2", musicalName: "Bb Major (2nd Inv)", notes: ["F4", "Bb4", "D5"],  triadNotes: ["Bb4", "D5", "F4"] }
+  ],
+  Eb_root: [
+    { index: 23, hotkey: "c", code: "Eb_1st", color: "Sky Blue-1",     musicalName: "Eb Major (1st Inv)", notes: ["G4", "Bb4", "Eb5"], triadNotes: ["Eb5", "G4", "Bb4"] },
+    { index: 24, hotkey: "v", code: "Eb_2nd", color: "Sky Blue-2",     musicalName: "Eb Major (2nd Inv)", notes: ["Bb3", "Eb4", "G4"], triadNotes: ["Eb4", "G4", "Bb3"] }
+  ]
+};
+
+function noteToMidi(noteStr) {
+  const pitch = noteStr.slice(0, -1);
+  const octave = parseInt(noteStr.slice(-1), 10);
+  return 12 * (octave + 1) + NOTE_TO_SEMITONE[pitch];
+}
+
+function midiToNote(midi) {
+  const octave = Math.floor(midi / 12) - 1;
+  return `${SEMITONE_TO_NAME[midi % 12]}${octave}`;
+}
+
+function rgbStr(rgb, scale = 1.0) {
+  const r = Math.min(255, Math.max(0, Math.round(rgb[0] * scale)));
+  const g = Math.min(255, Math.max(0, Math.round(rgb[1] * scale)));
+  const b = Math.min(255, Math.max(0, Math.round(rgb[2] * scale)));
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function contrastFg(rgb) {
+  const lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+  return lum > 148 ? "#14161a" : "#f6f8fc";
+}
+
+class WebPianoEngine {
+  constructor() {
+    this.ctx = null;
+    this.buffers = new Map();
+    this.activeVoices = new Map();
+    this.loadedCount = 0;
+    this.usingSamples = false;
+  }
+
+  ensureContext() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  async preloadSamples(onStatus) {
+    if (window.location.protocol === "file:") {
+      onStatus("Opened via file:// (blocked by browser) — run: cd web && python3 -m http.server 8000");
+      return;
+    }
+
+    this.ensureContext();
+    const midis = [];
+    for (let m = 36; m <= 96; m++) midis.push(m);
+
+    try {
+      const probe = await fetch("samples/60.m4a", { cache: "no-store" });
+      if (!probe.ok) {
+        onStatus(`Built-in Synth (samples/60.m4a returned HTTP ${probe.status} — serve from inside web/)`);
+        return;
+      }
+      const arr = await probe.arrayBuffer();
+      const buf = await this.ctx.decodeAudioData(arr);
+      this.buffers.set(60, buf);
+      this.loadedCount = 1;
+      this.usingSamples = true;
+    } catch (err) {
+      this.usingSamples = false;
+      onStatus(`Built-in Synth (sample load error: ${err && err.message ? err.message : err})`);
+      return;
+    }
+
+    await Promise.all(
+      midis.filter(m => m !== 60).map(async (m) => {
+        try {
+          const resp = await fetch(`samples/${m}.m4a`);
+          if (resp.ok) {
+            const arr = await resp.arrayBuffer();
+            const buf = await this.ctx.decodeAudioData(arr);
+            this.buffers.set(m, buf);
+            this.loadedCount++;
+          }
+        } catch (_) {}
+      })
+    );
+    onStatus(`Salamander Grand Piano (${this.loadedCount}/61 keys loaded)`);
+  }
+
+  startVoice(voiceKey, midi, delaySec = 0) {
+    this.ensureContext();
+    const now = this.ctx.currentTime + delaySec;
+    const gainNode = this.ctx.createGain();
+    gainNode.gain.setValueAtTime(0.92, now);
+    gainNode.connect(this.ctx.destination);
+
+    let stopFn;
+    if (this.buffers.has(midi)) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.buffers.get(midi);
+      src.connect(gainNode);
+      src.start(now);
+      stopFn = () => {
+        const t = this.ctx.currentTime;
+        gainNode.gain.cancelScheduledValues(t);
+        gainNode.gain.setValueAtTime(gainNode.gain.value, t);
+        gainNode.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
+        setTimeout(() => { try { src.stop(); } catch (_) {} }, 160);
+      };
+    } else {
+      const f0 = 440 * Math.pow(2, (midi - 69) / 12);
+      const oscs = [1, 2, 3].map((k, idx) => {
+        const osc = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        osc.type = k === 1 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(f0 * k, now);
+        subGain.gain.setValueAtTime([0.45, 0.22, 0.10][idx], now);
+        osc.connect(subGain);
+        subGain.connect(gainNode);
+        osc.start(now);
+        return osc;
+      });
+      stopFn = () => {
+        const t = this.ctx.currentTime;
+        gainNode.gain.cancelScheduledValues(t);
+        gainNode.gain.setValueAtTime(gainNode.gain.value, t);
+        gainNode.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
+        setTimeout(() => oscs.forEach(o => { try { o.stop(); } catch (_) {} }), 160);
+      };
+    }
+
+    if (!this.activeVoices.has(voiceKey)) this.activeVoices.set(voiceKey, []);
+    this.activeVoices.get(voiceKey).push({ stop: stopFn });
+  }
+
+  stopVoice(voiceKey) {
+    const list = this.activeVoices.get(voiceKey);
+    if (!list) return;
+    list.forEach(v => v.stop());
+    this.activeVoices.delete(voiceKey);
+  }
+
+  stopAll() {
+    for (const key of Array.from(this.activeVoices.keys())) {
+      this.stopVoice(key);
+    }
+  }
+}
+
+class EguchiWebApp {
+  constructor() {
+    this.audio = new WebPianoEngine();
+    this.audioStatus = "Checking audio samples...";
+    this.state = this.loadState();
+
+    this.view = "menu";
+    this.freeplayShowAll = false;
+    this.arpeggioMode = false;
+    this.optHeld = false;
+    this.flipBtnHeld = false;
+    this.spaceSustainHeld = false;
+
+    this.activeSources = new Map();
+    this.pressStack = [];
+    this.physicallyHeld = new Set();
+    this.pedalSustained = new Set();
+    this.randomSeq = 0;
+    this.currentRandomToken = null;
+
+    this.drillMode = "chords";
+    this.drillTotal = 20;
+    this.drillIdx = 0;
+    this.drillCorrect = 0;
+    this.drillCompleted = 0;
+    this.drillBlind = false;
+    this.drillNoFeedback = false;
+    this.drillPrimed = false;
+    this.drillMultiOctave = false;
+    this.trialPlayedOnce = false;
+    this.drillHoldingChord = false;
+    this.drillHoldingNote = false;
+    this.drillData = null;
+    this.lastChordCode = null;
+    this.lastPitchClass = null;
+
+    this.buildPianoDOM();
+    this.bindGlobalKeys();
+    this.renderMenu();
+
+    this.audio.preloadSamples((status) => {
+      this.audioStatus = status;
+      if (this.view === "menu") this.renderMenu();
+    });
+  }
+
+  loadState() {
+    try {
+      const raw = localStorage.getItem("eguchi_trainer_state_v1");
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    const fresh = {
+      childName: "Student",
+      unlockedCount: 1,
+      stage: "chords_color",
+      extraInversions: [],
+      lastUnlockTimestamp: Date.now(),
+      perfectSessionsAtLevel: 0,
+      history: []
+    };
+    this.saveState(fresh);
+    return fresh;
+  }
+
+  saveState(st = this.state) {
+    try {
+      localStorage.setItem("eguchi_trainer_state_v1", JSON.stringify(st));
+    } catch (_) {}
+  }
+
+  get effectiveArpeggio() {
+    return this.arpeggioMode !== (this.optHeld || this.flipBtnHeld);
+  }
+
+  getActiveChords() {
+    const list = CURRICULUM_CHORDS.slice(0, this.state.unlockedCount);
+    for (const code of this.state.extraInversions) {
+      if (BLACK_KEY_INVERSIONS[code]) list.push(...BLACK_KEY_INVERSIONS[code]);
+    }
+    return list;
+  }
+
+  setHeader(title, sub, buttonsHtml = "") {
+    document.getElementById("headerTitle").textContent = title;
+    document.getElementById("headerSub").textContent = sub;
+    document.getElementById("headerActions").innerHTML = buttonsHtml;
+  }
+
+  showView(viewName) {
+    this.stopAllAudioAndVisuals();
+    this.view = viewName;
+    for (const id of ["viewMenu", "viewFreeplay", "viewDrill", "viewProgress", "viewHistory", "viewInstructions"]) {
+      document.getElementById(id).classList.add("hidden");
+    }
+    document.body.style.backgroundColor = "var(--bg)";
+    document.getElementById("appHeader").style.backgroundColor = "var(--header)";
+
+    if (viewName === "menu") {
+      document.getElementById("viewMenu").classList.remove("hidden");
+      this.renderMenu();
+    } else if (viewName === "freeplay") {
+      document.getElementById("viewFreeplay").classList.remove("hidden");
+      this.renderFreeplay();
+    } else if (viewName === "drill") {
+      document.getElementById("viewDrill").classList.remove("hidden");
+      this.renderDrill();
+    } else if (viewName === "progress") {
+      document.getElementById("viewProgress").classList.remove("hidden");
+      this.renderProgress();
+    } else if (viewName === "history") {
+      document.getElementById("viewHistory").classList.remove("hidden");
+      this.renderHistory();
+    } else if (viewName === "instructions") {
+      document.getElementById("viewInstructions").classList.remove("hidden");
+      this.setHeader(
+        "Eguchi / Sakakibara Protocol Instructions",
+        "Daily session rules, mastery gates, and controls",
+        `<button onclick="app.showView('menu')">Main Menu [ESC]</button>`
+      );
+    }
+  }
+
+  renderMenu() {
+    const cur = CURRICULUM_CHORDS[this.state.unlockedCount - 1];
+    const days = ((Date.now() - this.state.lastUnlockTimestamp) / 86400000).toFixed(1);
+    this.setHeader(
+      "Eguchi Perfect Pitch Trainer",
+      `Unlocked: ${this.state.unlockedCount}/14 (#${cur.index} ${cur.color})  •  ${this.audioStatus}`
+    );
+    document.getElementById("menuSwatch").style.backgroundColor = rgbStr(COLOR_RGB[cur.color]);
+    document.getElementById("menuLevelTitle").textContent =
+      `Current Level: #${cur.index} ${cur.color} — ${cur.musicalName} (${cur.notes.join("-")})`;
+    document.getElementById("menuLevelStats").textContent =
+      `Perfect Sessions: ${this.state.perfectSessionsAtLevel}  |  Days at Level: ${days} / 14.0  |  Arpeggio 1/3s: ${this.arpeggioMode ? "ON" : "OFF"}`;
+    document.getElementById("menuFpActiveSub").textContent =
+      `Color pads + Sustain pedal + 2-octave piano (${this.state.unlockedCount} unlocked)`;
+  }
+
+  openFreeplay(showAll) {
+    this.freeplayShowAll = showAll;
+    this.showView("freeplay");
+  }
+
+  toggleArpeggio() {
+    this.arpeggioMode = !this.arpeggioMode;
+    if (this.view === "freeplay") this.renderFreeplay();
+    if (this.view === "drill") this.renderDrill();
+  }
+
+  toggleSpaceSustain() {
+    this.spaceSustainHeld = !this.spaceSustainHeld;
+    if (!this.spaceSustainHeld) {
+      this.releaseAllSpaceSustained();
+    }
+    if (this.view === "freeplay") this.renderFreeplay();
+  }
+
+  releaseAllSpaceSustained() {
+    for (const tok of Array.from(this.pedalSustained)) {
+      if (!this.physicallyHeld.has(tok)) {
+        this.executeFreeplayStop(tok);
+      }
+    }
+    this.pedalSustained.clear();
+  }
+
+  startFreeplayChord(hotkey) {
+    const pool = this.freeplayShowAll ? CURRICULUM_CHORDS : this.getActiveChords();
+    let chord;
+    let tok;
+    if (hotkey === "0") {
+      if (!pool.length) return;
+      chord = pool[Math.floor(Math.random() * pool.length)];
+      this.randomSeq += 1;
+      tok = `0:${this.randomSeq}`;
+      this.currentRandomToken = tok;
+    } else {
+      chord = pool.find(c => c.hotkey === hotkey);
+      if (!chord) return;
+      tok = hotkey;
+      if (this.activeSources.has(tok)) this.executeFreeplayStop(tok);
+    }
+
+    this.physicallyHeld.add(tok);
+    this.pressStack = this.pressStack.filter(t => t !== tok);
+    this.pressStack.push(tok);
+
+    const orderedMidis = chord.triadNotes.map(noteToMidi);
+    const colorRgb = COLOR_RGB[chord.color] || [72, 165, 235];
+    const entry = { chord, midis: new Set(), colorRgb, timers: [] };
+    this.activeSources.set(tok, entry);
+
+    if (this.effectiveArpeggio && orderedMidis.length > 1) {
+      orderedMidis.forEach((m, idx) => {
+        const tId = setTimeout(() => {
+          if (!this.activeSources.has(tok)) return;
+          this.audio.startVoice(tok, m, 0);
+          entry.midis.add(m);
+          this.updateFreeplayVisuals();
+        }, idx * 333);
+        entry.timers.push(tId);
+      });
+    } else {
+      orderedMidis.forEach(m => {
+        this.audio.startVoice(tok, m, 0);
+        entry.midis.add(m);
+      });
+    }
+    this.updateFreeplayVisuals();
+  }
+
+  stopFreeplayChord(hotkey) {
+    const tok = hotkey === "0" ? this.currentRandomToken : hotkey;
+    if (hotkey === "0") this.currentRandomToken = null;
+    if (!tok) return;
+    this.physicallyHeld.delete(tok);
+    if (this.spaceSustainHeld) {
+      this.pedalSustained.add(tok);
+      this.updateFreeplayVisuals();
+      return;
+    }
+    this.executeFreeplayStop(tok);
+  }
+
+  executeFreeplayStop(tok) {
+    const entry = this.activeSources.get(tok);
+    if (entry) {
+      entry.timers.forEach(id => clearTimeout(id));
+      this.activeSources.delete(tok);
+    }
+    this.audio.stopVoice(tok);
+    this.physicallyHeld.delete(tok);
+    this.pedalSustained.delete(tok);
+    this.pressStack = this.pressStack.filter(t => t !== tok);
+    this.updateFreeplayVisuals();
+  }
+
+  startPianoKey(midi) {
+    const tok = `kb:${midi}`;
+    if (this.activeSources.has(tok)) this.executeFreeplayStop(tok);
+    this.physicallyHeld.add(tok);
+    this.pressStack = this.pressStack.filter(t => t !== tok);
+    this.pressStack.push(tok);
+    this.activeSources.set(tok, {
+      chord: null,
+      midis: new Set([midi]),
+      colorRgb: [72, 185, 245],
+      timers: []
+    });
+    this.audio.startVoice(tok, midi, 0);
+    this.updateFreeplayVisuals();
+  }
+
+  stopPianoKey(midi) {
+    const tok = `kb:${midi}`;
+    this.physicallyHeld.delete(tok);
+    if (this.spaceSustainHeld) {
+      this.pedalSustained.add(tok);
+      this.updateFreeplayVisuals();
+      return;
+    }
+    this.executeFreeplayStop(tok);
+  }
+
+  stopAllAudioAndVisuals() {
+    for (const entry of this.activeSources.values()) {
+      entry.timers.forEach(id => clearTimeout(id));
+    }
+    this.activeSources.clear();
+    this.pressStack = [];
+    this.physicallyHeld.clear();
+    this.pedalSustained.clear();
+    this.spaceSustainHeld = false;
+    this.audio.stopAll();
+    this.updatePianoKeyColors();
+  }
+
+  buildPianoDOM() {
+    const container = document.getElementById("pianoKeys");
+    container.innerHTML = "";
+    const whiteMidis = [53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77];
+    const blackSpecs = [
+      [0, 54], [1, 56], [2, 58], [4, 61], [5, 63],
+      [7, 66], [8, 68], [9, 70], [11, 73], [12, 75]
+    ];
+
+    whiteMidis.forEach(m => {
+      const el = document.createElement("div");
+      el.className = "white-key";
+      el.dataset.midi = String(m);
+      el.textContent = midiToNote(m);
+      this.bindTouchHold(el, () => this.startPianoKey(m), () => this.stopPianoKey(m));
+      container.appendChild(el);
+    });
+
+    const wkPct = 100 / whiteMidis.length;
+    const bkPct = wkPct * 0.62;
+    blackSpecs.forEach(([afterIdx, m]) => {
+      const el = document.createElement("div");
+      el.className = "black-key";
+      el.dataset.midi = String(m);
+      el.style.width = `${bkPct}%`;
+      el.style.left = `${(afterIdx + 1) * wkPct - bkPct / 2}%`;
+      const oct = Math.floor(m / 12) - 1;
+      el.innerHTML = `<span>${SEMITONE_SHARP[m % 12]}</span><span>${oct}</span>`;
+      this.bindTouchHold(el, () => this.startPianoKey(m), () => this.stopPianoKey(m));
+      container.appendChild(el);
+    });
+  }
+
+  bindTouchHold(el, onDown, onUp) {
+    let activePtr = null;
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (activePtr !== null) return;
+      activePtr = e.pointerId;
+      el.setPointerCapture(e.pointerId);
+      onDown();
+    });
+    const finish = (e) => {
+      if (activePtr !== e.pointerId) return;
+      activePtr = null;
+      onUp();
+    };
+    el.addEventListener("pointerup", finish);
+    el.addEventListener("pointercancel", finish);
+  }
+
+  renderFreeplay() {
+    const unlocked = this.getActiveChords();
+    const unlockedCodes = new Set(unlocked.map(c => c.code));
+    const effArp = this.effectiveArpeggio;
+    const scope = this.freeplayShowAll ? "All 14" : `Active (${unlocked.length})`;
+
+    this.setHeader(
+      `Live Piano — ${scope}`,
+      this.spaceSustainHeld ? "SUSTAIN PEDAL ON [Space]" : "Hold [Space] or tap Sustain for pedal",
+      `
+        <button class="${this.spaceSustainHeld ? "active-pill btn-blue" : ""}" onclick="app.toggleSpaceSustain()">
+          Sustain: ${this.spaceSustainHeld ? "ON" : "OFF"} [Space]
+        </button>
+        <button class="${effArp ? "active-pill btn-green" : ""}" onclick="app.toggleArpeggio()">
+          Arp 1/3s: ${effArp ? "ON" : "OFF"} [A]
+        </button>
+        <button id="btnHoldFlip" class="btn-purple">Hold Flip [Opt]</button>
+        <button class="btn-indigo" onclick="app.openFreeplay(${!this.freeplayShowAll})">
+          ${this.freeplayShowAll ? "Active Only" : "All 14"}
+        </button>
+        <button onclick="app.showView('menu')">Menu [ESC]</button>
+      `
+    );
+
+    const flipBtn = document.getElementById("btnHoldFlip");
+    this.bindTouchHold(
+      flipBtn,
+      () => { this.flipBtnHeld = true; this.renderFreeplay(); },
+      () => { this.flipBtnHeld = false; this.renderFreeplay(); }
+    );
+
+    const grid = document.getElementById("padGrid");
+    grid.innerHTML = "";
+
+    CURRICULUM_CHORDS.forEach(c => {
+      const isAvail = this.freeplayShowAll || unlockedCodes.has(c.code);
+      const pad = document.createElement("div");
+      if (!isAvail) {
+        pad.className = "chord-pad locked";
+        pad.textContent = `#${c.index} Locked`;
+        grid.appendChild(pad);
+        return;
+      }
+      pad.className = "chord-pad";
+      pad.dataset.hotkey = c.hotkey;
+      pad.dataset.code = c.code;
+      const rgb = COLOR_RGB[c.color];
+      pad.style.backgroundColor = rgbStr(rgb);
+      pad.style.color = contrastFg(rgb);
+      const notesTxt = effArp ? c.triadNotes.join("→") : c.notes.join("-");
+      pad.innerHTML = `
+        <div class="hk">[${c.hotkey.toUpperCase()}]</div>
+        <div class="cname">${c.color}</div>
+        <div class="mname">${c.musicalName}</div>
+        <div class="notes">${notesTxt}</div>
+      `;
+      this.bindTouchHold(pad, () => this.startFreeplayChord(c.hotkey), () => this.stopFreeplayChord(c.hotkey));
+      grid.appendChild(pad);
+    });
+
+    const randPad = document.createElement("div");
+    randPad.className = "chord-pad";
+    randPad.dataset.hotkey = "0";
+    randPad.style.backgroundColor = "#323846";
+    randPad.style.color = "#ebf0f8";
+    randPad.innerHTML = `
+      <div class="hk">[0]</div>
+      <div class="cname rainbow-word"><span>r</span><span>a</span><span>n</span><span>d</span><span>o</span><span>m</span></div>
+      <div class="mname" id="randSubLabel">Tap or hold</div>
+    `;
+    this.bindTouchHold(randPad, () => this.startFreeplayChord("0"), () => this.stopFreeplayChord("0"));
+    grid.appendChild(randPad);
+
+    if (!this.freeplayShowAll) {
+      for (const code of this.state.extraInversions) {
+        for (const c of (BLACK_KEY_INVERSIONS[code] || [])) {
+          const pad = document.createElement("div");
+          pad.className = "chord-pad";
+          pad.dataset.hotkey = c.hotkey;
+          pad.dataset.code = c.code;
+          const rgb = COLOR_RGB[c.color];
+          pad.style.backgroundColor = rgbStr(rgb);
+          pad.style.color = contrastFg(rgb);
+          const notesTxt = effArp ? c.triadNotes.join("→") : c.notes.join("-");
+          pad.innerHTML = `
+            <div class="hk">[${c.hotkey.toUpperCase()}]</div>
+            <div class="cname">${c.color}</div>
+            <div class="mname">${c.musicalName}</div>
+            <div class="notes">${notesTxt}</div>
+          `;
+          this.bindTouchHold(pad, () => this.startFreeplayChord(c.hotkey), () => this.stopFreeplayChord(c.hotkey));
+          grid.appendChild(pad);
+        }
+      }
+    }
+
+    this.updateFreeplayVisuals();
+  }
+
+  updateFreeplayVisuals() {
+    let recentChord = null;
+    for (let i = this.pressStack.length - 1; i >= 0; i--) {
+      const entry = this.activeSources.get(this.pressStack[i]);
+      if (entry && entry.chord) {
+        recentChord = entry.chord;
+        break;
+      }
+    }
+
+    if (recentChord) {
+      const base = COLOR_RGB[recentChord.color];
+      document.body.style.backgroundColor = rgbStr(base, 0.72);
+      document.getElementById("appHeader").style.backgroundColor = rgbStr(base, 0.56);
+    } else {
+      document.body.style.backgroundColor = "var(--bg)";
+      document.getElementById("appHeader").style.backgroundColor = "var(--header)";
+    }
+
+    const activeCodes = new Set();
+    let anyRand = false;
+    for (const entry of this.activeSources.values()) {
+      if (entry.chord) activeCodes.add(entry.chord.code);
+    }
+    for (const tok of this.activeSources.keys()) {
+      if (tok.startsWith("0:")) anyRand = true;
+    }
+
+    document.querySelectorAll("#padGrid .chord-pad").forEach(el => {
+      if (el.dataset.hotkey === "0") {
+        el.classList.toggle("pressed", anyRand);
+        const sub = document.getElementById("randSubLabel");
+        if (sub) sub.textContent = (anyRand && recentChord) ? recentChord.color : "Tap or hold";
+      } else if (el.dataset.code) {
+        el.classList.toggle("pressed", activeCodes.has(el.dataset.code));
+      }
+    });
+
+    this.updatePianoKeyColors();
+  }
+
+  updatePianoKeyColors() {
+    const keyColors = new Map();
+    for (const entry of this.activeSources.values()) {
+      const colCss = rgbStr(entry.colorRgb);
+      for (const m of entry.midis) {
+        if (!keyColors.has(m)) keyColors.set(m, []);
+        const arr = keyColors.get(m);
+        if (!arr.includes(colCss)) arr.push(colCss);
+      }
+    }
+
+    document.querySelectorAll("#pianoKeys .white-key, #pianoKeys .black-key").forEach(el => {
+      const m = parseInt(el.dataset.midi, 10);
+      const cols = keyColors.get(m);
+      const isBlack = el.classList.contains("black-key");
+      if (!cols || cols.length === 0) {
+        el.classList.remove("lit");
+        el.style.background = isBlack ? "#1a1c22" : "#f4f5f8";
+        el.style.color = isBlack ? "#b9c0ce" : "#555c6a";
+      } else if (cols.length === 1) {
+        el.classList.add("lit");
+        el.style.background = cols[0];
+        el.style.color = "#ffffff";
+      } else {
+        el.classList.add("lit");
+        const step = 100 / cols.length;
+        const stops = cols.map((c, idx) => `${c} ${idx * step}%, ${c} ${(idx + 1) * step}%`).join(", ");
+        el.style.background = `linear-gradient(180deg, ${stops})`;
+        el.style.color = "#ffffff";
+      }
+    });
+  }
+
+  startAutoDrill() {
+    const mode = (this.state.unlockedCount < 14 || this.state.stage === "chords_color" || this.state.stage === "chords_pitch")
+      ? "chords" : this.state.stage;
+    this.startDrill(mode);
+  }
+
+  startDrill(mode) {
+    this.drillMode = mode;
+    this.drillIdx = 0;
+    this.drillCorrect = 0;
+    this.drillCompleted = 0;
+    this.drillNoFeedback = (mode === "verify30");
+    this.drillPrimed = (mode === "primed");
+    this.drillMultiOctave = (mode === "multioctave" || mode === "verify30");
+    this.drillTotal = (mode === "verify30") ? 30 : 20;
+    this.lastChordCode = null;
+    this.lastPitchClass = null;
+    this.advanceDrillTrial();
+    this.showView("drill");
+  }
+
+  advanceDrillTrial() {
+    this.stopDrillAudio();
+    this.trialPlayedOnce = false;
+    if (this.drillIdx >= this.drillTotal) {
+      this.finishDrill();
+      return;
+    }
+    this.drillIdx += 1;
+
+    if (this.drillMode === "chords") {
+      const active = this.getActiveChords();
+      const pool = active.length > 1 ? active.filter(c => c.code !== this.lastChordCode) : active;
+      const chord = pool[Math.floor(Math.random() * pool.length)];
+      this.lastChordCode = chord.code;
+      const usePitch = this.state.unlockedCount >= 10 || this.state.stage === "chords_pitch";
+      this.drillData = {
+        headline: usePitch ? chord.musicalName : `${chord.color.toUpperCase()} (${chord.musicalName})`,
+        sub1: `Voicing: ${chord.notes.join(" - ")}  |  Triad: ${chord.triadNotes.join(" → ")}`,
+        sub2: "",
+        colorRgb: COLOR_RGB[chord.color] || [58, 76, 108],
+        chordMidis: [],
+        noteMidis: chord.triadNotes.map(noteToMidi)
+      };
+    } else if (this.drillPrimed) {
+      const chord = CURRICULUM_CHORDS[Math.floor(Math.random() * CURRICULUM_CHORDS.length)];
+      const triadMidis = chord.triadNotes.map(noteToMidi);
+      const targetMidi = triadMidis[Math.floor(Math.random() * triadMidis.length)];
+      const pcName = SEMITONE_TO_NAME[targetMidi % 12];
+      this.drillData = {
+        chordHeader: `${chord.color.toUpperCase()} — ${chord.musicalName}`,
+        chordNotesStr: chord.notes.join(" - "),
+        chordTriadStr: chord.triadNotes.join(" → "),
+        noteName: pcName,
+        noteFull: midiToNote(targetMidi),
+        colorRgb: COLOR_RGB[chord.color] || [58, 76, 108],
+        chordMidis: triadMidis,
+        noteMidis: [targetMidi]
+      };
+    } else {
+      const low = this.drillMultiOctave ? noteToMidi("C2") : noteToMidi("C4");
+      const high = this.drillMultiOctave ? noteToMidi("C7") : noteToMidi("E5");
+      const pool = [];
+      for (let m = low; m <= high; m++) {
+        if ((m % 12) !== this.lastPitchClass) pool.push(m);
+      }
+      const targetMidi = pool[Math.floor(Math.random() * pool.length)];
+      this.lastPitchClass = targetMidi % 12;
+      this.drillData = {
+        headline: SEMITONE_TO_NAME[this.lastPitchClass],
+        sub1: `Exact Pitch: ${midiToNote(targetMidi)}`,
+        sub2: "",
+        colorRgb: [58, 76, 108],
+        chordMidis: [],
+        noteMidis: [targetMidi]
+      };
+    }
+  }
+
+  startDrillChordHold() {
+    if (this.drillNoFeedback && this.trialPlayedOnce) return;
+    this.trialPlayedOnce = true;
+    this.stopDrillAudio();
+    this.drillHoldingChord = true;
+    const midis = this.drillPrimed ? this.drillData.chordMidis : this.drillData.noteMidis;
+    if (this.effectiveArpeggio && midis.length > 1) {
+      this.drillTimers = midis.map((m, idx) => setTimeout(() => {
+        if (this.drillHoldingChord) this.audio.startVoice("drill", m, 0);
+      }, idx * 333));
+    } else {
+      midis.forEach(m => this.audio.startVoice("drill", m, 0));
+    }
+    this.renderDrill();
+  }
+
+  startDrillNoteHold() {
+    if (!this.drillPrimed) return;
+    this.stopDrillAudio();
+    this.drillHoldingNote = true;
+    this.drillData.noteMidis.forEach(m => this.audio.startVoice("drill", m, 0));
+    this.renderDrill();
+  }
+
+  stopDrillAudio() {
+    if (this.drillTimers) {
+      this.drillTimers.forEach(id => clearTimeout(id));
+      this.drillTimers = [];
+    }
+    this.drillHoldingChord = false;
+    this.drillHoldingNote = false;
+    this.audio.stopVoice("drill");
+    if (this.view === "drill") this.renderDrill();
+  }
+
+  scoreDrill(correct) {
+    this.stopDrillAudio();
+    this.drillCompleted += 1;
+    if (correct) this.drillCorrect += 1;
+    if (this.drillIdx >= this.drillTotal) {
+      this.finishDrill();
+    } else {
+      this.advanceDrillTrial();
+      this.renderDrill();
+    }
+  }
+
+  finishDrill() {
+    this.stopDrillAudio();
+    if (this.drillCompleted > 0) {
+      const pct = ((100 * this.drillCorrect) / this.drillCompleted).toFixed(1);
+      document.getElementById("statusBanner").textContent =
+        `Completed ${this.drillMode}: ${this.drillCorrect}/${this.drillCompleted} (${pct}%)`;
+      this.state.history.push({
+        timestamp: new Date().toLocaleString(),
+        mode: this.drillMode,
+        unlockedCount: this.state.unlockedCount,
+        correct: this.drillCorrect,
+        completed: this.drillCompleted
+      });
+      if (this.drillCompleted >= 20 && this.drillCorrect === this.drillCompleted) {
+        this.state.perfectSessionsAtLevel += 1;
+      } else {
+        this.state.perfectSessionsAtLevel = 0;
+      }
+      this.saveState();
+    }
+    this.showView("menu");
+  }
+
+  renderDrill() {
+    const titles = {
+      chords: "Stage 1/2 — Active Chords Drill",
+      primed: "Stage 3a — Primed Single Notes",
+      middle: "Stage 3b — Middle Register (C4-E5)",
+      multioctave: "Stage 4a — Multi-Octave (C2-C7)",
+      verify30: "Stage 4b — 30-Trial Criterion Test"
+    };
+    const effArp = this.effectiveArpeggio;
+    const hasChord = (this.drillMode === "chords" || this.drillMode === "primed");
+
+    this.setHeader(
+      titles[this.drillMode] || "Drill",
+      `Trial ${this.drillIdx}/${this.drillTotal}  |  Score: ${this.drillCorrect}/${this.drillCompleted}`,
+      `
+        ${hasChord ? `
+          <button class="${effArp ? "active-pill btn-green" : ""}" onclick="app.toggleArpeggio()">Arp 1/3s: ${effArp ? "ON" : "OFF"} [A]</button>
+          <button id="btnDrillFlip" class="btn-purple">Hold Flip [Opt]</button>
+        ` : ""}
+        <button class="btn-purple" onclick="app.drillBlind = !app.drillBlind; app.renderDrill()">
+          ${this.drillBlind ? "Show Answer [B]" : "Hide Answer [B]"}
+        </button>
+        <button onclick="app.showView('menu')">Menu [ESC]</button>
+      `
+    );
+
+    if (hasChord) {
+      const fb = document.getElementById("btnDrillFlip");
+      this.bindTouchHold(
+        fb,
+        () => { this.flipBtnHeld = true; this.renderDrill(); },
+        () => { this.flipBtnHeld = false; this.renderDrill(); }
+      );
+    }
+
+    const card = document.getElementById("drillCard");
+    if (this.drillBlind) {
+      card.style.backgroundColor = "#343946";
+      card.style.color = "#e1e6f0";
+      card.innerHTML = `
+        <h2>${this.drillHoldingChord ? "Holding Chord..." : (this.drillHoldingNote ? "Holding Note..." : "Tap & Hold to Play Trial")}</h2>
+        <div class="hint">Answer hidden (Blind Mode)  |  Score with Correct [Y] or Wrong [N]</div>
+      `;
+    } else {
+      const rgb = this.drillData.colorRgb;
+      card.style.backgroundColor = rgbStr(rgb);
+      card.style.color = contrastFg(rgb);
+
+      if (this.drillPrimed) {
+        const notesDisp = effArp ? this.drillData.chordTriadStr : this.drillData.chordNotesStr;
+        if (this.drillHoldingChord) {
+          card.innerHTML = `
+            <h2>CHORD: ${this.drillData.chordHeader}</h2>
+            <div class="sub1">Chord Notes: ${notesDisp}</div>
+            <div class="sub2">Isolated Target Note: ${this.drillData.noteName} (${this.drillData.noteFull})</div>
+            <div class="hint">SUSTAINING PARENT CHORD...</div>
+          `;
+        } else {
+          card.innerHTML = `
+            <h2>NOTE: ${this.drillData.noteName}</h2>
+            <div class="sub1">Target Note: ${this.drillData.noteFull}  |  Parent: ${this.drillData.chordHeader}</div>
+            <div class="sub2">Chord Notes: ${notesDisp}</div>
+            <div class="hint">${this.drillHoldingNote ? "SUSTAINING SINGLE NOTE..." : "Hold Chord [Space] or Hold Note [Cmd]"}</div>
+          `;
+        }
+      } else {
+        card.innerHTML = `
+          <h2>${this.drillData.headline}</h2>
+          <div class="sub1">${this.drillData.sub1}</div>
+          <div class="hint">${this.drillHoldingChord ? "SUSTAINING..." : "Hold 'Hold to Play' or [Space] to sound"}</div>
+        `;
+      }
+    }
+
+    const ctrls = document.getElementById("drillControls");
+    const locked = this.drillNoFeedback && this.trialPlayedOnce && !this.drillHoldingChord;
+    if (this.drillPrimed) {
+      ctrls.innerHTML = `
+        <button id="btnHoldChord" class="btn-blue ${this.drillHoldingChord ? "active-pill" : ""}">
+          ${this.drillHoldingChord ? "Playing Chord..." : "Hold Chord [Space]"}
+        </button>
+        <button id="btnHoldNote" class="btn-purple ${this.drillHoldingNote ? "active-pill" : ""}">
+          ${this.drillHoldingNote ? "Playing Note..." : "Hold Note [Cmd]"}
+        </button>
+        <button class="btn-green" onclick="app.scoreDrill(true)">Correct [Y]</button>
+        <button class="btn-red" onclick="app.scoreDrill(false)">Wrong [N]</button>
+      `;
+      this.bindTouchHold(document.getElementById("btnHoldChord"), () => this.startDrillChordHold(), () => this.stopDrillAudio());
+      this.bindTouchHold(document.getElementById("btnHoldNote"), () => this.startDrillNoteHold(), () => this.stopDrillAudio());
+    } else {
+      ctrls.innerHTML = `
+        <button id="btnHoldPlay" class="btn-blue ${this.drillHoldingChord ? "active-pill" : ""}" ${locked ? "disabled" : ""}>
+          ${locked ? "Played (No Replay)" : (this.drillHoldingChord ? "Playing..." : "Hold to Play [Space]")}
+        </button>
+        <button class="btn-green" onclick="app.scoreDrill(true)">Correct [Y]</button>
+        <button class="btn-red" onclick="app.scoreDrill(false)">Wrong [N]</button>
+      `;
+      if (!locked) {
+        this.bindTouchHold(document.getElementById("btnHoldPlay"), () => this.startDrillChordHold(), () => this.stopDrillAudio());
+      }
+    }
+  }
+
+  renderProgress() {
+    this.setHeader(
+      "Curriculum Progression & Inversions",
+      "Eguchi rule: Advance only at 100% accuracy and >=14 days per chord",
+      `<button onclick="app.showView('menu')">Main Menu [ESC]</button>`
+    );
+    const unlockBox = document.getElementById("unlockBox");
+    if (this.state.unlockedCount < CURRICULUM_CHORDS.length) {
+      const nxt = CURRICULUM_CHORDS[this.state.unlockedCount];
+      const days = ((Date.now() - this.state.lastUnlockTimestamp) / 86400000).toFixed(1);
+      unlockBox.innerHTML = `
+        <h3>Next Chord: #${nxt.index} ${nxt.color} — ${nxt.musicalName} (${nxt.notes.join("-")})</h3>
+        <p style="font-size:0.88rem; color:var(--muted);">Gate status: ${this.state.perfectSessionsAtLevel} perfect sessions | ${days} / 14.0 days elapsed</p>
+        <button class="btn-green" onclick="app.unlockNextChord()">Unlock Chord #${nxt.index} (${nxt.color})</button>
+      `;
+    } else {
+      unlockBox.innerHTML = `<h3>All 14 core curriculum chords are unlocked!</h3>`;
+    }
+
+    const invBox = document.getElementById("inversionsBox");
+    const codes = ["A_root", "D_root", "E_root", "Bb_root", "Eb_root"];
+    invBox.innerHTML = `<h3>Optional Black-Key Fallback Inversions</h3>` + codes.map(code => {
+      const on = this.state.extraInversions.includes(code);
+      return `<div style="margin-top:8px;">
+        <button class="${on ? "btn-green" : ""}" onclick="app.toggleInversion('${code}')">
+          ${code}: ${on ? "ENABLED (Tap to Disable)" : "Disabled (Tap to Add 1st & 2nd Inv)"}
+        </button>
+      </div>`;
+    }).join("");
+  }
+
+  unlockNextChord() {
+    if (this.state.unlockedCount >= CURRICULUM_CHORDS.length) return;
+    this.state.unlockedCount += 1;
+    this.state.lastUnlockTimestamp = Date.now();
+    this.state.perfectSessionsAtLevel = 0;
+    if (this.state.unlockedCount === 10) this.state.stage = "chords_pitch";
+    this.saveState();
+    this.renderProgress();
+  }
+
+  toggleInversion(code) {
+    const idx = this.state.extraInversions.indexOf(code);
+    if (idx >= 0) this.state.extraInversions.splice(idx, 1);
+    else this.state.extraInversions.push(code);
+    this.saveState();
+    this.renderProgress();
+  }
+
+  renderHistory() {
+    this.setHeader(
+      "Recent Session History",
+      `Showing last ${Math.min(20, this.state.history.length)} recorded sessions`,
+      `<button onclick="app.showView('menu')">Main Menu [ESC]</button>`
+    );
+    const box = document.getElementById("historyBox");
+    if (!this.state.history.length) {
+      box.innerHTML = `<p style="color:var(--muted);">No completed sessions recorded yet.</p>`;
+      return;
+    }
+    box.innerHTML = this.state.history.slice(-20).reverse().map(e => {
+      const pct = Math.round((100 * e.correct) / Math.max(1, e.completed));
+      return `<div class="mono-row">${e.timestamp} | Mode: ${e.mode} | Chords: ${e.unlockedCount} | Score: ${e.correct}/${e.completed} (${pct}%)</div>`;
+    }).join("");
+  }
+
+  bindGlobalKeys() {
+    const heldKeys = new Set();
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Alt") {
+        this.optHeld = true;
+        if (this.view === "freeplay") this.renderFreeplay();
+        if (this.view === "drill") this.renderDrill();
+        return;
+      }
+      if (e.key === "Escape") {
+        if (this.view !== "menu") this.showView("menu");
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (this.view === "menu") {
+        const map = {
+          "1": () => this.startAutoDrill(),
+          "2": () => this.openFreeplay(false),
+          "3": () => this.openFreeplay(true),
+          "4": () => this.startDrill("primed"),
+          "5": () => this.startDrill("middle"),
+          "6": () => this.startDrill("multioctave"),
+          "7": () => this.startDrill("verify30"),
+          "8": () => this.showView("progress"),
+          "9": () => this.showView("history"),
+          "0": () => this.showView("instructions"),
+          "a": () => this.toggleArpeggio()
+        };
+        if (map[k]) map[k]();
+      } else if (this.view === "freeplay") {
+        if (e.code === "Space") {
+          e.preventDefault();
+          if (!this.spaceSustainHeld) {
+            this.spaceSustainHeld = true;
+            this.renderFreeplay();
+          }
+          return;
+        }
+        if (k === "a") {
+          this.toggleArpeggio();
+          return;
+        }
+        if (!heldKeys.has(k)) {
+          heldKeys.add(k);
+          this.startFreeplayChord(k);
+        }
+      } else if (this.view === "drill") {
+        if (e.code === "Space") {
+          e.preventDefault();
+          if (!this.drillHoldingChord) this.startDrillChordHold();
+        } else if (e.key === "Meta" || e.key === "Control") {
+          if (this.drillPrimed && !this.drillHoldingNote) this.startDrillNoteHold();
+        } else if (k === "a") {
+          this.toggleArpeggio();
+        } else if (k === "y") {
+          this.scoreDrill(true);
+        } else if (k === "n") {
+          this.scoreDrill(false);
+        } else if (k === "b") {
+          this.drillBlind = !this.drillBlind;
+          this.renderDrill();
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "Alt") {
+        this.optHeld = false;
+        if (this.view === "freeplay") this.renderFreeplay();
+        if (this.view === "drill") this.renderDrill();
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (this.view === "freeplay") {
+        if (e.code === "Space") {
+          this.spaceSustainHeld = false;
+          this.releaseAllSpaceSustained();
+          this.renderFreeplay();
+          return;
+        }
+        if (heldKeys.has(k)) {
+          heldKeys.delete(k);
+          this.stopFreeplayChord(k);
+        }
+      } else if (this.view === "drill") {
+        if (e.code === "Space" && this.drillHoldingChord) {
+          this.stopDrillAudio();
+        } else if ((e.key === "Meta" || e.key === "Control") && this.drillHoldingNote) {
+          this.stopDrillAudio();
+        }
+      }
+    });
+  }
+}
+
+if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+const app = new EguchiWebApp();
+</script>
+</body>
+</html>

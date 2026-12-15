@@ -14,7 +14,6 @@
       --header: #22262f;
       --card: #343946;
       --btn: #404858;
-      --btn-hover: #525e74;
       --border: #586278;
       --text: #f2f5fa;
       --muted: #b4bed0;
@@ -51,24 +50,9 @@
       transition: background-color 0.08s linear;
     }
 
-    .header-text h1 {
-      margin: 0;
-      font-size: 1.25rem;
-      font-weight: 700;
-    }
-
-    .header-text p {
-      margin: 3px 0 0 0;
-      font-size: 0.8rem;
-      opacity: 0.85;
-    }
-
-    .header-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .header-text h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+    .header-text p { margin: 3px 0 0 0; font-size: 0.8rem; opacity: 0.85; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     button {
       background: var(--btn);
@@ -83,7 +67,7 @@
     }
 
     button:active, button.active-pill {
-      outline: 2px solid #ffffff;
+      box-shadow: inset 0 0 0 2px #ffffff;
       filter: brightness(1.18);
     }
 
@@ -110,7 +94,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 18px;
     }
 
     .swatch {
@@ -121,14 +105,34 @@
       flex-shrink: 0;
     }
 
+    .menu-section-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 18px 0 8px 2px;
+    }
+
+    .menu-divider {
+      border: 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      margin: 20px 0 14px 0;
+    }
+
     .menu-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
     }
 
+    .menu-grid.setup-grid {
+      gap: 22px;
+    }
+
     @media (max-width: 640px) {
       .menu-grid { grid-template-columns: 1fr; }
+      .menu-grid.setup-grid { gap: 16px; }
     }
 
     .menu-btn {
@@ -153,10 +157,7 @@
     }
 
     @media (max-width: 560px) {
-      .pad-grid {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-      }
+      .pad-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
     }
 
     .chord-pad {
@@ -175,7 +176,8 @@
 
     .chord-pad.pressed {
       transform: scale(0.95);
-      border: 3px solid #ffffff;
+      box-shadow: inset 0 0 0 2px #ffffff;
+      border-color: #ffffff;
       filter: brightness(1.16);
     }
 
@@ -222,7 +224,8 @@
     }
 
     .white-key {
-      flex: 1;
+      flex: 1 1 0;
+      min-width: 0;
       height: 100%;
       background: #f4f5f8;
       color: #555c6a;
@@ -257,8 +260,9 @@
       touch-action: none;
     }
 
+    /* Use inset box-shadow instead of changing border-width to prevent sibling key reflow */
     .white-key.lit, .black-key.lit {
-      border: 2px solid #ffffff;
+      box-shadow: inset 0 0 0 2px #ffffff;
     }
 
     .drill-card {
@@ -286,10 +290,7 @@
       gap: 12px;
     }
 
-    .drill-controls button {
-      min-height: 62px;
-      font-size: 1rem;
-    }
+    .drill-controls button { min-height: 62px; font-size: 1rem; }
 
     .panel-box {
       background: var(--card);
@@ -302,7 +303,7 @@
     .panel-box h3 { margin: 0 0 8px 0; color: #87d7fa; font-size: 1.05rem; }
     .panel-box ul { margin: 0; padding-left: 18px; line-height: 1.48; font-size: 0.9rem; }
     .panel-box li { margin-bottom: 6px; }
-    .mono-row { font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .action-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -326,6 +327,7 @@
       </div>
     </div>
 
+    <div class="menu-section-label">Daily Practice</div>
     <div class="menu-grid">
       <button class="menu-btn btn-green" onclick="app.startAutoDrill()">
         <span>[1] Start Current Training Session</span>
@@ -335,9 +337,14 @@
         <span>[2] Easy Play: Active Color Pads</span>
         <span class="sub" id="menuFpActiveSub">Color pads + Sustain pedal + 2-octave piano</span>
       </button>
-      <button class="menu-btn btn-indigo" onclick="app.openFreeplay(true)">
-        <span>[3] Easy Play: All 14 Color Pads</span>
-        <span class="sub">Full 14-chord color board + 2-octave clickable piano</span>
+    </div>
+
+    <hr class="menu-divider" />
+    <div class="menu-section-label">Specific Stages</div>
+    <div class="menu-grid">
+      <button class="menu-btn btn-indigo" onclick="app.startDrill('chords')">
+        <span>[3] Stage 1–2: Active Chords Drill</span>
+        <span class="sub">Practice unlocked white &amp; black-key triads directly</span>
       </button>
       <button class="menu-btn" onclick="app.startDrill('primed')">
         <span>[4] Stage 3a: Primed Single Notes</span>
@@ -355,20 +362,22 @@
         <span>[7] Stage 4b: 30-Trial Criterion Test</span>
         <span class="sub">Official unprimed, zero-feedback 30/30 mastery test</span>
       </button>
+    </div>
+
+    <hr class="menu-divider" />
+    <div class="menu-section-label">Setup &amp; Reference</div>
+    <div class="menu-grid setup-grid">
       <button class="menu-btn" onclick="app.showView('progress')">
-        <span>[8] Unlock Next Chord &amp; Progression</span>
-        <span class="sub">Advance to next chord or toggle black-key inversions</span>
-      </button>
-      <button class="menu-btn" onclick="app.showView('history')">
-        <span>[9] View Session History</span>
-        <span class="sub">Inspect past session accuracy and milestones</span>
+        <span>[8] Unlock / Relock Chords</span>
+        <span class="sub">Advance, step back, or toggle black-key inversions</span>
       </button>
       <button class="menu-btn btn-purple" onclick="app.showView('instructions')">
         <span>[0] Instructions &amp; Protocol Guide</span>
         <span class="sub">Detailed Eguchi method rules, mastery gates, and controls</span>
       </button>
     </div>
-    <div id="statusBanner" style="margin-top:12px; font-weight:700; color:#82e6a5; font-size:0.9rem;"></div>
+
+    <div id="statusBanner" style="margin-top:14px; font-weight:700; color:#82e6a5; font-size:0.9rem;"></div>
   </section>
 
   <!-- VIEW 2: FREE PLAY -->
@@ -392,12 +401,7 @@
     <div class="panel-box" id="inversionsBox"></div>
   </section>
 
-  <!-- VIEW 5: HISTORY -->
-  <section id="viewHistory" class="hidden">
-    <div class="panel-box" id="historyBox"></div>
-  </section>
-
-  <!-- VIEW 6: INSTRUCTIONS -->
+  <!-- VIEW 5: INSTRUCTIONS -->
   <section id="viewInstructions" class="hidden">
     <div class="panel-box">
       <h3>1. Daily Session Rules (Ages 2–6)</h3>
@@ -420,7 +424,7 @@
     <div class="panel-box">
       <h3>3. Touch &amp; Keyboard Controls</h3>
       <ul>
-        <li><strong>Free Play:</strong> Tap/hold any color pad, hotkey ([1]-[9], [Q]-[T], [0] Random), or piano key (F3-F5). Toggle or hold <strong>Sustain Pedal [Space]</strong> to sustain all chords and clicked piano notes; toggle <strong>Arp 1/3s [A]</strong> or hold <strong>Hold Flip [Opt]</strong> to invert arpeggio on the fly.</li>
+        <li><strong>Free Play:</strong> Tap/hold any color pad, hotkey ([1]-[9], [Q]-[T], [0] Random), or piano key (F3-F5). Toggle or hold <strong>Sustain Pedal [Space]</strong> to sustain all chords and clicked piano notes.</li>
         <li><strong>Drills:</strong> Hold <strong>Hold to Play [Space]</strong> to sound the chord/note (in Stage 3a, hold <strong>Hold Note [Cmd]</strong> for the isolated note). Score with <strong>Correct [Y]</strong> or <strong>Wrong [N]</strong>.</li>
       </ul>
     </div>
@@ -532,7 +536,6 @@ class WebPianoEngine {
     this.buffers = new Map();
     this.activeVoices = new Map();
     this.loadedCount = 0;
-    this.usingSamples = false;
   }
 
   ensureContext() {
@@ -547,7 +550,7 @@ class WebPianoEngine {
 
   async preloadSamples(onStatus) {
     if (window.location.protocol === "file:") {
-      onStatus("Opened via file:// (blocked by browser) — run: cd web && python3 -m http.server 8000");
+      onStatus("Opened via file:// (blocked by browser) — serve over HTTP");
       return;
     }
 
@@ -558,17 +561,15 @@ class WebPianoEngine {
     try {
       const probe = await fetch("samples/60.m4a", { cache: "no-store" });
       if (!probe.ok) {
-        onStatus(`Built-in Synth (samples/60.m4a returned HTTP ${probe.status} — serve from inside web/)`);
+        onStatus(`Built-in Synth (samples/60.m4a HTTP ${probe.status})`);
         return;
       }
       const arr = await probe.arrayBuffer();
       const buf = await this.ctx.decodeAudioData(arr);
       this.buffers.set(60, buf);
       this.loadedCount = 1;
-      this.usingSamples = true;
     } catch (err) {
-      this.usingSamples = false;
-      onStatus(`Built-in Synth (sample load error: ${err && err.message ? err.message : err})`);
+      onStatus(`Built-in Synth (${err && err.message ? err.message : err})`);
       return;
     }
 
@@ -656,9 +657,6 @@ class EguchiWebApp {
 
     this.view = "menu";
     this.freeplayShowAll = false;
-    this.arpeggioMode = false;
-    this.optHeld = false;
-    this.flipBtnHeld = false;
     this.spaceSustainHeld = false;
 
     this.activeSources = new Map();
@@ -718,10 +716,6 @@ class EguchiWebApp {
     } catch (_) {}
   }
 
-  get effectiveArpeggio() {
-    return this.arpeggioMode !== (this.optHeld || this.flipBtnHeld);
-  }
-
   getActiveChords() {
     const list = CURRICULUM_CHORDS.slice(0, this.state.unlockedCount);
     for (const code of this.state.extraInversions) {
@@ -739,7 +733,7 @@ class EguchiWebApp {
   showView(viewName) {
     this.stopAllAudioAndVisuals();
     this.view = viewName;
-    for (const id of ["viewMenu", "viewFreeplay", "viewDrill", "viewProgress", "viewHistory", "viewInstructions"]) {
+    for (const id of ["viewMenu", "viewFreeplay", "viewDrill", "viewProgress", "viewInstructions"]) {
       document.getElementById(id).classList.add("hidden");
     }
     document.body.style.backgroundColor = "var(--bg)";
@@ -757,9 +751,6 @@ class EguchiWebApp {
     } else if (viewName === "progress") {
       document.getElementById("viewProgress").classList.remove("hidden");
       this.renderProgress();
-    } else if (viewName === "history") {
-      document.getElementById("viewHistory").classList.remove("hidden");
-      this.renderHistory();
     } else if (viewName === "instructions") {
       document.getElementById("viewInstructions").classList.remove("hidden");
       this.setHeader(
@@ -781,7 +772,7 @@ class EguchiWebApp {
     document.getElementById("menuLevelTitle").textContent =
       `Current Level: #${cur.index} ${cur.color} — ${cur.musicalName} (${cur.notes.join("-")})`;
     document.getElementById("menuLevelStats").textContent =
-      `Perfect Sessions: ${this.state.perfectSessionsAtLevel}  |  Days at Level: ${days} / 14.0  |  Arpeggio 1/3s: ${this.arpeggioMode ? "ON" : "OFF"}`;
+      `Perfect Sessions: ${this.state.perfectSessionsAtLevel}  |  Days at Level: ${days} / 14.0`;
     document.getElementById("menuFpActiveSub").textContent =
       `Color pads + Sustain pedal + 2-octave piano (${this.state.unlockedCount} unlocked)`;
   }
@@ -789,12 +780,6 @@ class EguchiWebApp {
   openFreeplay(showAll) {
     this.freeplayShowAll = showAll;
     this.showView("freeplay");
-  }
-
-  toggleArpeggio() {
-    this.arpeggioMode = !this.arpeggioMode;
-    if (this.view === "freeplay") this.renderFreeplay();
-    if (this.view === "drill") this.renderDrill();
   }
 
   toggleSpaceSustain() {
@@ -835,27 +820,15 @@ class EguchiWebApp {
     this.pressStack = this.pressStack.filter(t => t !== tok);
     this.pressStack.push(tok);
 
-    const orderedMidis = chord.triadNotes.map(noteToMidi);
+    const midis = chord.notes.map(noteToMidi);
     const colorRgb = COLOR_RGB[chord.color] || [72, 165, 235];
-    const entry = { chord, midis: new Set(), colorRgb, timers: [] };
+    const entry = { chord, midis: new Set(), colorRgb };
     this.activeSources.set(tok, entry);
 
-    if (this.effectiveArpeggio && orderedMidis.length > 1) {
-      orderedMidis.forEach((m, idx) => {
-        const tId = setTimeout(() => {
-          if (!this.activeSources.has(tok)) return;
-          this.audio.startVoice(tok, m, 0);
-          entry.midis.add(m);
-          this.updateFreeplayVisuals();
-        }, idx * 333);
-        entry.timers.push(tId);
-      });
-    } else {
-      orderedMidis.forEach(m => {
-        this.audio.startVoice(tok, m, 0);
-        entry.midis.add(m);
-      });
-    }
+    midis.forEach(m => {
+      this.audio.startVoice(tok, m, 0);
+      entry.midis.add(m);
+    });
     this.updateFreeplayVisuals();
   }
 
@@ -873,11 +846,7 @@ class EguchiWebApp {
   }
 
   executeFreeplayStop(tok) {
-    const entry = this.activeSources.get(tok);
-    if (entry) {
-      entry.timers.forEach(id => clearTimeout(id));
-      this.activeSources.delete(tok);
-    }
+    this.activeSources.delete(tok);
     this.audio.stopVoice(tok);
     this.physicallyHeld.delete(tok);
     this.pedalSustained.delete(tok);
@@ -894,8 +863,7 @@ class EguchiWebApp {
     this.activeSources.set(tok, {
       chord: null,
       midis: new Set([midi]),
-      colorRgb: [72, 185, 245],
-      timers: []
+      colorRgb: [72, 185, 245]
     });
     this.audio.startVoice(tok, midi, 0);
     this.updateFreeplayVisuals();
@@ -913,9 +881,6 @@ class EguchiWebApp {
   }
 
   stopAllAudioAndVisuals() {
-    for (const entry of this.activeSources.values()) {
-      entry.timers.forEach(id => clearTimeout(id));
-    }
     this.activeSources.clear();
     this.pressStack = [];
     this.physicallyHeld.clear();
@@ -979,7 +944,6 @@ class EguchiWebApp {
   renderFreeplay() {
     const unlocked = this.getActiveChords();
     const unlockedCodes = new Set(unlocked.map(c => c.code));
-    const effArp = this.effectiveArpeggio;
     const scope = this.freeplayShowAll ? "All 14" : `Active (${unlocked.length})`;
 
     this.setHeader(
@@ -989,22 +953,11 @@ class EguchiWebApp {
         <button class="${this.spaceSustainHeld ? "active-pill btn-blue" : ""}" onclick="app.toggleSpaceSustain()">
           Sustain: ${this.spaceSustainHeld ? "ON" : "OFF"} [Space]
         </button>
-        <button class="${effArp ? "active-pill btn-green" : ""}" onclick="app.toggleArpeggio()">
-          Arp 1/3s: ${effArp ? "ON" : "OFF"} [A]
-        </button>
-        <button id="btnHoldFlip" class="btn-purple">Hold Flip [Opt]</button>
         <button class="btn-indigo" onclick="app.openFreeplay(${!this.freeplayShowAll})">
           ${this.freeplayShowAll ? "Active Only" : "All 14"}
         </button>
         <button onclick="app.showView('menu')">Menu [ESC]</button>
       `
-    );
-
-    const flipBtn = document.getElementById("btnHoldFlip");
-    this.bindTouchHold(
-      flipBtn,
-      () => { this.flipBtnHeld = true; this.renderFreeplay(); },
-      () => { this.flipBtnHeld = false; this.renderFreeplay(); }
     );
 
     const grid = document.getElementById("padGrid");
@@ -1025,12 +978,11 @@ class EguchiWebApp {
       const rgb = COLOR_RGB[c.color];
       pad.style.backgroundColor = rgbStr(rgb);
       pad.style.color = contrastFg(rgb);
-      const notesTxt = effArp ? c.triadNotes.join("→") : c.notes.join("-");
       pad.innerHTML = `
         <div class="hk">[${c.hotkey.toUpperCase()}]</div>
         <div class="cname">${c.color}</div>
         <div class="mname">${c.musicalName}</div>
-        <div class="notes">${notesTxt}</div>
+        <div class="notes">${c.notes.join("-")}</div>
       `;
       this.bindTouchHold(pad, () => this.startFreeplayChord(c.hotkey), () => this.stopFreeplayChord(c.hotkey));
       grid.appendChild(pad);
@@ -1059,12 +1011,11 @@ class EguchiWebApp {
           const rgb = COLOR_RGB[c.color];
           pad.style.backgroundColor = rgbStr(rgb);
           pad.style.color = contrastFg(rgb);
-          const notesTxt = effArp ? c.triadNotes.join("→") : c.notes.join("-");
           pad.innerHTML = `
             <div class="hk">[${c.hotkey.toUpperCase()}]</div>
             <div class="cname">${c.color}</div>
             <div class="mname">${c.musicalName}</div>
-            <div class="notes">${notesTxt}</div>
+            <div class="notes">${c.notes.join("-")}</div>
           `;
           this.bindTouchHold(pad, () => this.startFreeplayChord(c.hotkey), () => this.stopFreeplayChord(c.hotkey));
           grid.appendChild(pad);
@@ -1187,25 +1138,23 @@ class EguchiWebApp {
       const usePitch = this.state.unlockedCount >= 10 || this.state.stage === "chords_pitch";
       this.drillData = {
         headline: usePitch ? chord.musicalName : `${chord.color.toUpperCase()} (${chord.musicalName})`,
-        sub1: `Voicing: ${chord.notes.join(" - ")}  |  Triad: ${chord.triadNotes.join(" → ")}`,
-        sub2: "",
+        sub1: `Notes: ${chord.notes.join(" - ")}`,
         colorRgb: COLOR_RGB[chord.color] || [58, 76, 108],
         chordMidis: [],
-        noteMidis: chord.triadNotes.map(noteToMidi)
+        noteMidis: chord.notes.map(noteToMidi)
       };
     } else if (this.drillPrimed) {
       const chord = CURRICULUM_CHORDS[Math.floor(Math.random() * CURRICULUM_CHORDS.length)];
-      const triadMidis = chord.triadNotes.map(noteToMidi);
-      const targetMidi = triadMidis[Math.floor(Math.random() * triadMidis.length)];
+      const chordMidis = chord.notes.map(noteToMidi);
+      const targetMidi = chordMidis[Math.floor(Math.random() * chordMidis.length)];
       const pcName = SEMITONE_TO_NAME[targetMidi % 12];
       this.drillData = {
         chordHeader: `${chord.color.toUpperCase()} — ${chord.musicalName}`,
         chordNotesStr: chord.notes.join(" - "),
-        chordTriadStr: chord.triadNotes.join(" → "),
         noteName: pcName,
         noteFull: midiToNote(targetMidi),
         colorRgb: COLOR_RGB[chord.color] || [58, 76, 108],
-        chordMidis: triadMidis,
+        chordMidis,
         noteMidis: [targetMidi]
       };
     } else {
@@ -1220,7 +1169,6 @@ class EguchiWebApp {
       this.drillData = {
         headline: SEMITONE_TO_NAME[this.lastPitchClass],
         sub1: `Exact Pitch: ${midiToNote(targetMidi)}`,
-        sub2: "",
         colorRgb: [58, 76, 108],
         chordMidis: [],
         noteMidis: [targetMidi]
@@ -1234,13 +1182,7 @@ class EguchiWebApp {
     this.stopDrillAudio();
     this.drillHoldingChord = true;
     const midis = this.drillPrimed ? this.drillData.chordMidis : this.drillData.noteMidis;
-    if (this.effectiveArpeggio && midis.length > 1) {
-      this.drillTimers = midis.map((m, idx) => setTimeout(() => {
-        if (this.drillHoldingChord) this.audio.startVoice("drill", m, 0);
-      }, idx * 333));
-    } else {
-      midis.forEach(m => this.audio.startVoice("drill", m, 0));
-    }
+    midis.forEach(m => this.audio.startVoice("drill", m, 0));
     this.renderDrill();
   }
 
@@ -1253,10 +1195,6 @@ class EguchiWebApp {
   }
 
   stopDrillAudio() {
-    if (this.drillTimers) {
-      this.drillTimers.forEach(id => clearTimeout(id));
-      this.drillTimers = [];
-    }
     this.drillHoldingChord = false;
     this.drillHoldingNote = false;
     this.audio.stopVoice("drill");
@@ -1281,13 +1219,6 @@ class EguchiWebApp {
       const pct = ((100 * this.drillCorrect) / this.drillCompleted).toFixed(1);
       document.getElementById("statusBanner").textContent =
         `Completed ${this.drillMode}: ${this.drillCorrect}/${this.drillCompleted} (${pct}%)`;
-      this.state.history.push({
-        timestamp: new Date().toLocaleString(),
-        mode: this.drillMode,
-        unlockedCount: this.state.unlockedCount,
-        correct: this.drillCorrect,
-        completed: this.drillCompleted
-      });
       if (this.drillCompleted >= 20 && this.drillCorrect === this.drillCompleted) {
         this.state.perfectSessionsAtLevel += 1;
       } else {
@@ -1300,38 +1231,23 @@ class EguchiWebApp {
 
   renderDrill() {
     const titles = {
-      chords: "Stage 1/2 — Active Chords Drill",
+      chords: "Stage 1–2 — Active Chords Drill",
       primed: "Stage 3a — Primed Single Notes",
       middle: "Stage 3b — Middle Register (C4-E5)",
       multioctave: "Stage 4a — Multi-Octave (C2-C7)",
       verify30: "Stage 4b — 30-Trial Criterion Test"
     };
-    const effArp = this.effectiveArpeggio;
-    const hasChord = (this.drillMode === "chords" || this.drillMode === "primed");
 
     this.setHeader(
       titles[this.drillMode] || "Drill",
       `Trial ${this.drillIdx}/${this.drillTotal}  |  Score: ${this.drillCorrect}/${this.drillCompleted}`,
       `
-        ${hasChord ? `
-          <button class="${effArp ? "active-pill btn-green" : ""}" onclick="app.toggleArpeggio()">Arp 1/3s: ${effArp ? "ON" : "OFF"} [A]</button>
-          <button id="btnDrillFlip" class="btn-purple">Hold Flip [Opt]</button>
-        ` : ""}
         <button class="btn-purple" onclick="app.drillBlind = !app.drillBlind; app.renderDrill()">
           ${this.drillBlind ? "Show Answer [B]" : "Hide Answer [B]"}
         </button>
         <button onclick="app.showView('menu')">Menu [ESC]</button>
       `
     );
-
-    if (hasChord) {
-      const fb = document.getElementById("btnDrillFlip");
-      this.bindTouchHold(
-        fb,
-        () => { this.flipBtnHeld = true; this.renderDrill(); },
-        () => { this.flipBtnHeld = false; this.renderDrill(); }
-      );
-    }
 
     const card = document.getElementById("drillCard");
     if (this.drillBlind) {
@@ -1347,11 +1263,10 @@ class EguchiWebApp {
       card.style.color = contrastFg(rgb);
 
       if (this.drillPrimed) {
-        const notesDisp = effArp ? this.drillData.chordTriadStr : this.drillData.chordNotesStr;
         if (this.drillHoldingChord) {
           card.innerHTML = `
             <h2>CHORD: ${this.drillData.chordHeader}</h2>
-            <div class="sub1">Chord Notes: ${notesDisp}</div>
+            <div class="sub1">Chord Notes: ${this.drillData.chordNotesStr}</div>
             <div class="sub2">Isolated Target Note: ${this.drillData.noteName} (${this.drillData.noteFull})</div>
             <div class="hint">SUSTAINING PARENT CHORD...</div>
           `;
@@ -1359,7 +1274,7 @@ class EguchiWebApp {
           card.innerHTML = `
             <h2>NOTE: ${this.drillData.noteName}</h2>
             <div class="sub1">Target Note: ${this.drillData.noteFull}  |  Parent: ${this.drillData.chordHeader}</div>
-            <div class="sub2">Chord Notes: ${notesDisp}</div>
+            <div class="sub2">Chord Notes: ${this.drillData.chordNotesStr}</div>
             <div class="hint">${this.drillHoldingNote ? "SUSTAINING SINGLE NOTE..." : "Hold Chord [Space] or Hold Note [Cmd]"}</div>
           `;
         }
@@ -1403,22 +1318,31 @@ class EguchiWebApp {
 
   renderProgress() {
     this.setHeader(
-      "Curriculum Progression & Inversions",
+      "Unlock / Relock Chords",
       "Eguchi rule: Advance only at 100% accuracy and >=14 days per chord",
       `<button onclick="app.showView('menu')">Main Menu [ESC]</button>`
     );
+
+    const cur = CURRICULUM_CHORDS[this.state.unlockedCount - 1];
+    const days = ((Date.now() - this.state.lastUnlockTimestamp) / 86400000).toFixed(1);
     const unlockBox = document.getElementById("unlockBox");
+
+    let unlockBtnHtml = "";
     if (this.state.unlockedCount < CURRICULUM_CHORDS.length) {
       const nxt = CURRICULUM_CHORDS[this.state.unlockedCount];
-      const days = ((Date.now() - this.state.lastUnlockTimestamp) / 86400000).toFixed(1);
-      unlockBox.innerHTML = `
-        <h3>Next Chord: #${nxt.index} ${nxt.color} — ${nxt.musicalName} (${nxt.notes.join("-")})</h3>
-        <p style="font-size:0.88rem; color:var(--muted);">Gate status: ${this.state.perfectSessionsAtLevel} perfect sessions | ${days} / 14.0 days elapsed</p>
-        <button class="btn-green" onclick="app.unlockNextChord()">Unlock Chord #${nxt.index} (${nxt.color})</button>
-      `;
-    } else {
-      unlockBox.innerHTML = `<h3>All 14 core curriculum chords are unlocked!</h3>`;
+      unlockBtnHtml = `<button class="btn-green" onclick="app.unlockNextChord()">Unlock #${nxt.index} (${nxt.color})</button>`;
     }
+
+    let relockBtnHtml = "";
+    if (this.state.unlockedCount > 1) {
+      relockBtnHtml = `<button class="btn-red" onclick="app.relockLastChord()">Relock #${cur.index} (${cur.color})</button>`;
+    }
+
+    unlockBox.innerHTML = `
+      <h3>Active Level: ${this.state.unlockedCount}/14 (#${cur.index} ${cur.color} — ${cur.musicalName})</h3>
+      <p style="font-size:0.88rem; color:var(--muted);">Gate status: ${this.state.perfectSessionsAtLevel} perfect sessions | ${days} / 14.0 days elapsed</p>
+      <div class="action-row">${unlockBtnHtml}${relockBtnHtml}</div>
+    `;
 
     const invBox = document.getElementById("inversionsBox");
     const codes = ["A_root", "D_root", "E_root", "Bb_root", "Eb_root"];
@@ -1437,7 +1361,16 @@ class EguchiWebApp {
     this.state.unlockedCount += 1;
     this.state.lastUnlockTimestamp = Date.now();
     this.state.perfectSessionsAtLevel = 0;
-    if (this.state.unlockedCount === 10) this.state.stage = "chords_pitch";
+    if (this.state.unlockedCount >= 10) this.state.stage = "chords_pitch";
+    this.saveState();
+    this.renderProgress();
+  }
+
+  relockLastChord() {
+    if (this.state.unlockedCount <= 1) return;
+    this.state.unlockedCount -= 1;
+    this.state.perfectSessionsAtLevel = 0;
+    if (this.state.unlockedCount < 10) this.state.stage = "chords_color";
     this.saveState();
     this.renderProgress();
   }
@@ -1450,32 +1383,9 @@ class EguchiWebApp {
     this.renderProgress();
   }
 
-  renderHistory() {
-    this.setHeader(
-      "Recent Session History",
-      `Showing last ${Math.min(20, this.state.history.length)} recorded sessions`,
-      `<button onclick="app.showView('menu')">Main Menu [ESC]</button>`
-    );
-    const box = document.getElementById("historyBox");
-    if (!this.state.history.length) {
-      box.innerHTML = `<p style="color:var(--muted);">No completed sessions recorded yet.</p>`;
-      return;
-    }
-    box.innerHTML = this.state.history.slice(-20).reverse().map(e => {
-      const pct = Math.round((100 * e.correct) / Math.max(1, e.completed));
-      return `<div class="mono-row">${e.timestamp} | Mode: ${e.mode} | Chords: ${e.unlockedCount} | Score: ${e.correct}/${e.completed} (${pct}%)</div>`;
-    }).join("");
-  }
-
   bindGlobalKeys() {
     const heldKeys = new Set();
     window.addEventListener("keydown", (e) => {
-      if (e.key === "Alt") {
-        this.optHeld = true;
-        if (this.view === "freeplay") this.renderFreeplay();
-        if (this.view === "drill") this.renderDrill();
-        return;
-      }
       if (e.key === "Escape") {
         if (this.view !== "menu") this.showView("menu");
         return;
@@ -1485,15 +1395,13 @@ class EguchiWebApp {
         const map = {
           "1": () => this.startAutoDrill(),
           "2": () => this.openFreeplay(false),
-          "3": () => this.openFreeplay(true),
+          "3": () => this.startDrill("chords"),
           "4": () => this.startDrill("primed"),
           "5": () => this.startDrill("middle"),
           "6": () => this.startDrill("multioctave"),
           "7": () => this.startDrill("verify30"),
           "8": () => this.showView("progress"),
-          "9": () => this.showView("history"),
-          "0": () => this.showView("instructions"),
-          "a": () => this.toggleArpeggio()
+          "0": () => this.showView("instructions")
         };
         if (map[k]) map[k]();
       } else if (this.view === "freeplay") {
@@ -1503,10 +1411,6 @@ class EguchiWebApp {
             this.spaceSustainHeld = true;
             this.renderFreeplay();
           }
-          return;
-        }
-        if (k === "a") {
-          this.toggleArpeggio();
           return;
         }
         if (!heldKeys.has(k)) {
@@ -1519,8 +1423,6 @@ class EguchiWebApp {
           if (!this.drillHoldingChord) this.startDrillChordHold();
         } else if (e.key === "Meta" || e.key === "Control") {
           if (this.drillPrimed && !this.drillHoldingNote) this.startDrillNoteHold();
-        } else if (k === "a") {
-          this.toggleArpeggio();
         } else if (k === "y") {
           this.scoreDrill(true);
         } else if (k === "n") {
@@ -1533,12 +1435,6 @@ class EguchiWebApp {
     });
 
     window.addEventListener("keyup", (e) => {
-      if (e.key === "Alt") {
-        this.optHeld = false;
-        if (this.view === "freeplay") this.renderFreeplay();
-        if (this.view === "drill") this.renderDrill();
-        return;
-      }
       const k = e.key.toLowerCase();
       if (this.view === "freeplay") {
         if (e.code === "Space") {

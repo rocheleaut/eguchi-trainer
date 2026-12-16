@@ -123,6 +123,7 @@
       background: #6c436b;
       padding: 7px 12px;
       font-size: 0.84rem;
+      min-width: 148px;
     }
 
     .btn-eraser.erasing {
@@ -334,6 +335,7 @@
       touch-action: none;
     }
 
+    /* Use inset box-shadow instead of changing border-width to prevent sibling key reflow */
     .white-key.lit, .black-key.lit {
       box-shadow: inset 0 0 0 2px #ffffff;
     }
@@ -434,7 +436,7 @@
     </div>
   </div>
   <div class="toolbar-group">
-    <button id="btnEraseMemory" class="btn-eraser" onclick="app.triggerMemoryEraser()">Erase Memory [M]</button>
+    <button id="btnEraseMemory" class="btn-eraser">Hold to Erase [M]</button>
   </div>
 </div>
 
@@ -549,7 +551,7 @@
       <ul>
         <li><strong>Instrument Dropdown:</strong> Switch between Salamander Piano, Nylon Guitar, Electric Guitar, Solo Cello, Tubular Bells, or <strong>Random</strong> (randomizes instrument per trial/press; out-of-range notes fall back to Piano).</li>
         <li><strong>Octave Shift (`[` / `]`):</strong> Transpose all chords, drill notes, and the Free Play piano keyboard by <strong>-1</strong>, <strong>0</strong>, or <strong>+1</strong> octave.</li>
-        <li><strong>Erase Memory (`[M]`):</strong> Plays a 1.35 s sweep of filtered pink noise layered with off-grid microtonal bursts to clear auditory working memory and block relative-pitch anchoring.</li>
+        <li><strong>Hold to Erase (`[M]`):</strong> Press and hold to stream continuous swept pink noise, atonal glissandos, and off-grid microtonal clusters (hold 4–6 s between trials or 15–20 s for a full cold-start wipe).</li>
       </ul>
     </div>
   </section>
@@ -659,28 +661,45 @@ function contrastFg(rgb) {
 }
 
 // ---------------------------------------------------------------------------
-// Multi-Timbre Web Audio Engine (LRU Buffer Cache + Pink-Noise Memory Eraser)
+// Multi-Timbre Web Audio Engine (Per-Timbre Gain + Limiter + Hold-to-Erase)
 // ---------------------------------------------------------------------------
 class WebPianoEngine {
   constructor() {
     this.ctx = null;
+    this.masterLimiter = null;
     this.manifest = null;
     this.legacyFlatLayout = false;
     this.timbres = {};            // id -> { id, label, dir, availableSet: Set<number>, available_midis: number[] }
-    this.timbreOrder = [];        // ordered timbre IDs
+    this.timbreOrder = [];
     this.buffers = new Map();     // "timbreId:midi" -> AudioBuffer (LRU order via Map insertion)
-    this.inflight = new Map();    // "timbreId:midi" -> Promise<AudioBuffer|null>
-    this.maxCachedBuffers = 140;  // Keep decoded PCM RAM safely bounded on iOS Safari
+    this.inflight = new Map();
+    this.maxCachedBuffers = 140;  // Keep decoded PCM RAM bounded on iOS Safari
     this.activeVoices = new Map();// voiceKey -> Array<{ cancelled, stop }>
     this.pinkNoiseBuffer = null;
-    this.eraserNodes = [];
-    this.eraserTimer = null;
+    this.eraserState = null;      // Active continuous eraser graph { masterGain, continuousNodes, intervalId }
+
+    // Compensate for high crest-factor plucked transients (e.g., electric guitar pick spike)
+    this.timbreGain = {
+      piano: 0.92,
+      nylon_guitar: 1.08,
+      electric_guitar: 1.85,
+      cello: 0.95,
+      tubular_bells: 0.95
+    };
   }
 
   ensureContext() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AudioCtx();
+      // Transparent master limiter so boosted guitar + eraser stay loud without clipping
+      this.masterLimiter = this.ctx.createDynamicsCompressor();
+      this.masterLimiter.threshold.setValueAtTime(-2.5, this.ctx.currentTime);
+      this.masterLimiter.knee.setValueAtTime(6, this.ctx.currentTime);
+      this.masterLimiter.ratio.setValueAtTime(12, this.ctx.currentTime);
+      this.masterLimiter.attack.setValueAtTime(0.002, this.ctx.currentTime);
+      this.masterLimiter.release.setValueAtTime(0.10, this.ctx.currentTime);
+      this.masterLimiter.connect(this.ctx.destination);
     }
     if (this.ctx.state === "suspended") {
       this.ctx.resume().catch(() => {});
@@ -715,7 +734,6 @@ class WebPianoEngine {
       }
     } catch (_) {}
 
-    // Fallback to legacy flat samples/60.m4a layout
     try {
       const probe = await fetch("samples/60.m4a", { cache: "no-store" });
       if (probe.ok) {
@@ -825,7 +843,6 @@ class WebPianoEngine {
     const info = this.timbres[timbreId];
     if (!info || !info.available_midis.length) return;
 
-    // Prioritize middle register (48..84) first, then remaining playable keys
     const mid = info.available_midis.filter(m => m >= 48 && m <= 84);
     const outer = info.available_midis.filter(m => m < 48 || m > 84);
     const ordered = [...mid, ...outer];
@@ -862,8 +879,9 @@ class WebPianoEngine {
       if (handle.cancelled) return;
       const now = this.ctx.currentTime;
       const gainNode = this.ctx.createGain();
-      gainNode.gain.setValueAtTime(0.92, now);
-      gainNode.connect(this.ctx.destination);
+      const targetGain = this.timbreGain[actualTimbre] ?? 0.92;
+      gainNode.gain.setValueAtTime(targetGain, now);
+      gainNode.connect(this.masterLimiter);
 
       if (buf) {
         const src = this.ctx.createBufferSource();
@@ -925,19 +943,19 @@ class WebPianoEngine {
     this.stopMemoryEraser();
   }
 
-  // --- Auditory Working-Memory Eraser (Pink Noise + Off-Grid Microtonal Bursts) ---
-  getPinkNoiseBuffer(durationSec = 1.4) {
+  // --- Seamless Looping Pink Noise Buffer (Paul Kellet Filter) ---
+  getPinkNoiseBuffer(durationSec = 3.0) {
     this.ensureContext();
     if (this.pinkNoiseBuffer) return this.pinkNoiseBuffer;
+
     const sr = this.ctx.sampleRate;
     const length = Math.floor(sr * durationSec);
-    const buffer = this.ctx.createBuffer(1, length, sr);
-    const out = buffer.getChannelData(0);
+    const fadeLen = Math.floor(sr * 0.05); // 50 ms seam crossfade for click-free looping
+    const raw = new Float32Array(length + fadeLen);
 
-    // Paul Kellet refined pink noise filter
     let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
     let peak = 0;
-    for (let i = 0; i < length; i++) {
+    for (let i = 0; i < raw.length; i++) {
       const white = Math.random() * 2 - 1;
       b0 = 0.99886 * b0 + white * 0.0555179;
       b1 = 0.99332 * b1 + white * 0.0750759;
@@ -947,106 +965,165 @@ class WebPianoEngine {
       b5 = -0.7616 * b5 - white * 0.0168980;
       const sample = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
       b6 = white * 0.115926;
-      out[i] = sample;
+      raw[i] = sample;
       const absVal = Math.abs(sample);
       if (absVal > peak) peak = absVal;
     }
-    if (peak > 0) {
-      const scale = 0.9 / peak;
-      for (let i = 0; i < length; i++) out[i] *= scale;
+
+    const buffer = this.ctx.createBuffer(1, length, sr);
+    const out = buffer.getChannelData(0);
+    const scale = peak > 0 ? (0.92 / peak) : 1.0;
+
+    for (let i = 0; i < length; i++) {
+      if (i < fadeLen) {
+        const alpha = i / fadeLen;
+        out[i] = (raw[i] * alpha + raw[length + i] * (1 - alpha)) * scale;
+      } else {
+        out[i] = raw[i] * scale;
+      }
     }
+
     this.pinkNoiseBuffer = buffer;
     return buffer;
   }
 
-  stopMemoryEraser() {
-    if (this.eraserTimer) {
-      clearTimeout(this.eraserTimer);
-      this.eraserTimer = null;
-    }
-    this.eraserNodes.forEach(n => {
-      try { n.stop(); } catch (_) {}
-      try { n.disconnect(); } catch (_) {}
-    });
-    this.eraserNodes = [];
-  }
-
-  playMemoryEraser(onDone) {
+  // --- Continuous Press-and-Hold Memory Eraser ---
+  startMemoryEraser() {
     this.ensureContext();
     this.stopMemoryEraser();
 
-    const duration = 1.35;
-    const now = this.ctx.currentTime + 0.01;
-    const nodes = [];
+    const now = this.ctx.currentTime + 0.005;
+    const masterGain = this.ctx.createGain();
+    masterGain.gain.setValueAtTime(0.001, now);
+    masterGain.gain.linearRampToValueAtTime(1.25, now + 0.035);
+    masterGain.connect(this.masterLimiter);
 
-    // 1. Swept Pink Noise Bed
+    const continuousNodes = [];
+
+    // 1. Looping Swept Pink Noise Bed (LFO modulates bandpass 330 Hz <-> 1970 Hz)
     const noiseSrc = this.ctx.createBufferSource();
-    noiseSrc.buffer = this.getPinkNoiseBuffer(duration + 0.1);
+    noiseSrc.buffer = this.getPinkNoiseBuffer(3.0);
+    noiseSrc.loop = true;
+
     const filter = this.ctx.createBiquadFilter();
     filter.type = "bandpass";
-    filter.Q.setValueAtTime(1.1, now);
-    filter.frequency.setValueAtTime(380, now);
-    filter.frequency.exponentialRampToValueAtTime(2150, now + duration * 0.52);
-    filter.frequency.exponentialRampToValueAtTime(480, now + duration);
+    filter.Q.setValueAtTime(0.75, now);
+    filter.frequency.setValueAtTime(1150, now);
+
+    const lfo = this.ctx.createOscillator();
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(0.45, now);
+    const lfoDepth = this.ctx.createGain();
+    lfoDepth.gain.setValueAtTime(820, now);
+    lfo.connect(lfoDepth);
+    lfoDepth.connect(filter.frequency);
 
     const noiseGain = this.ctx.createGain();
-    noiseGain.gain.setValueAtTime(0.001, now);
-    noiseGain.gain.linearRampToValueAtTime(0.24, now + 0.07);
-    noiseGain.gain.setValueAtTime(0.22, now + duration - 0.24);
-    noiseGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+    noiseGain.gain.setValueAtTime(0.58, now);
 
     noiseSrc.connect(filter);
     filter.connect(noiseGain);
-    noiseGain.connect(this.ctx.destination);
+    noiseGain.connect(masterGain);
+
     noiseSrc.start(now);
-    noiseSrc.stop(now + duration + 0.02);
-    nodes.push(noiseSrc, filter, noiseGain);
+    lfo.start(now);
+    continuousNodes.push(noiseSrc, filter, lfo, lfoDepth, noiseGain);
 
-    // 2. 10 Rapid Off-Grid Microtonal Bursts / Atonal Clusters (no 12-TET anchor)
-    const burstCount = 10;
-    const step = 0.105;
-    for (let i = 0; i < burstCount; i++) {
-      const t0 = now + 0.04 + i * step;
-      const burstDur = 0.145;
-      // Pick integer MIDI 50..82, then push strictly off-grid (+/- 0.28..0.46 semitones)
-      const baseMidi = 50 + Math.floor(Math.random() * 33);
+    // 2. Dual Continuous Atonal Glissando Voices
+    const glissGain = this.ctx.createGain();
+    glissGain.gain.setValueAtTime(0.24, now);
+    glissGain.connect(masterGain);
+
+    const glissOsc1 = this.ctx.createOscillator();
+    glissOsc1.type = "triangle";
+    glissOsc1.frequency.setValueAtTime(340, now);
+    glissOsc1.connect(glissGain);
+    glissOsc1.start(now);
+
+    const glissOsc2 = this.ctx.createOscillator();
+    glissOsc2.type = "sine";
+    glissOsc2.frequency.setValueAtTime(610, now);
+    glissOsc2.connect(glissGain);
+    glissOsc2.start(now);
+
+    continuousNodes.push(glissOsc1, glissOsc2, glissGain);
+
+    // 3. Periodic Microtonal Cluster & Glissando Target Scheduler (O(1) self-cleaning nodes)
+    const scheduleTick = () => {
+      if (!this.eraserState || this.eraserState.masterGain !== masterGain) return;
+      const t0 = this.ctx.currentTime + 0.01;
+
+      // Retarget continuous glissandos to random off-grid frequencies
+      const nextF1 = 210 + Math.random() * 540;
+      const nextF2 = 380 + Math.random() * 760;
+      glissOsc1.frequency.exponentialRampToValueAtTime(nextF1, t0 + 0.16);
+      glissOsc2.frequency.exponentialRampToValueAtTime(nextF2, t0 + 0.16);
+
+      // Fire a 2-to-3-note microtonal cluster dense in the target register (MIDI 54..78 + outliers)
+      const baseMidi = Math.random() < 0.78
+        ? 54 + Math.floor(Math.random() * 25)
+        : 46 + Math.floor(Math.random() * 40);
       const detuneSign = Math.random() < 0.5 ? -1 : 1;
-      const microPitch = baseMidi + detuneSign * (0.28 + Math.random() * 0.18);
+      const microRoot = baseMidi + detuneSign * (0.26 + Math.random() * 0.22);
 
-      // Pair ~60% of bursts with a dissonant microtonal cluster voice
-      const pitches = [microPitch];
-      if (Math.random() < 0.6) {
-        const clusterOffset = (Math.random() < 0.5 ? 1 : -1) * (1.35 + Math.random() * 1.45);
-        pitches.push(microPitch + clusterOffset);
+      const clusterCount = Math.random() < 0.55 ? 3 : 2;
+      const pitches = [microRoot];
+      for (let c = 1; c < clusterCount; c++) {
+        // Offsets around 1.2–3.7 semitones maximize pitch-proximal interference
+        const stepOffset = (Math.random() < 0.5 ? 1 : -1) * (1.15 + Math.random() * 2.6);
+        pitches.push(microRoot + stepOffset);
       }
 
-      pitches.forEach((p, pIdx) => {
+      const burstDur = 0.21;
+      pitches.forEach((p, idx) => {
         const freq = 440 * Math.pow(2, (p - 69) / 12);
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
-        osc.type = (i + pIdx) % 2 === 0 ? "triangle" : "sine";
+        osc.type = idx % 2 === 0 ? "triangle" : "sawtooth";
         osc.frequency.setValueAtTime(freq, t0);
-        // Slight pitch glide to prevent steady-state pitch encoding
-        osc.frequency.exponentialRampToValueAtTime(freq * (0.97 + Math.random() * 0.06), t0 + burstDur);
+        osc.frequency.exponentialRampToValueAtTime(freq * (0.96 + Math.random() * 0.08), t0 + burstDur);
 
+        const peakGain = (idx % 2 === 1 ? 0.26 : 0.42) / pitches.length;
         g.gain.setValueAtTime(0.0008, t0);
-        g.gain.linearRampToValueAtTime(0.14 / pitches.length, t0 + 0.018);
+        g.gain.linearRampToValueAtTime(peakGain, t0 + 0.02);
         g.gain.exponentialRampToValueAtTime(0.0008, t0 + burstDur);
 
         osc.connect(g);
-        g.connect(this.ctx.destination);
+        g.connect(masterGain);
+        osc.onended = () => {
+          try { osc.disconnect(); } catch (_) {}
+          try { g.disconnect(); } catch (_) {}
+        };
         osc.start(t0);
         osc.stop(t0 + burstDur + 0.02);
-        nodes.push(osc, g);
       });
-    }
+    };
 
-    this.eraserNodes = nodes;
-    this.eraserTimer = setTimeout(() => {
-      this.eraserNodes = [];
-      this.eraserTimer = null;
-      if (onDone) onDone();
-    }, Math.ceil((duration + 0.05) * 1000));
+    const intervalId = setInterval(scheduleTick, 150);
+    this.eraserState = { masterGain, continuousNodes, intervalId };
+    scheduleTick();
+  }
+
+  stopMemoryEraser() {
+    const st = this.eraserState;
+    if (!st) return;
+    this.eraserState = null;
+
+    clearInterval(st.intervalId);
+    const t = this.ctx ? this.ctx.currentTime : 0;
+    try {
+      st.masterGain.gain.cancelScheduledValues(t);
+      st.masterGain.gain.setValueAtTime(Math.max(0.0001, st.masterGain.gain.value), t);
+      st.masterGain.gain.exponentialRampToValueAtTime(0.0008, t + 0.065);
+    } catch (_) {}
+
+    setTimeout(() => {
+      st.continuousNodes.forEach(n => {
+        try { if (typeof n.stop === "function") n.stop(); } catch (_) {}
+        try { n.disconnect(); } catch (_) {}
+      });
+      try { st.masterGain.disconnect(); } catch (_) {}
+    }, 90);
   }
 }
 
@@ -1065,6 +1142,8 @@ class EguchiWebApp {
     this.selectedTimbre = this.state.selectedTimbre || "piano";
     this.octaveShift = this.state.octaveShift || 0;
     this.isErasing = false;
+    this.eraserUiTimer = null;
+    this.eraserStartMs = 0;
 
     this.activeSources = new Map();
     this.pressStack = [];
@@ -1093,6 +1172,16 @@ class EguchiWebApp {
     this.lastPitchClass = null;
 
     this.updateOctaveButtons();
+
+    const eraserBtn = document.getElementById("btnEraseMemory");
+    if (eraserBtn) {
+      this.bindTouchHold(
+        eraserBtn,
+        () => this.startMemoryEraser(),
+        () => this.stopMemoryEraser()
+      );
+    }
+
     this.buildPianoDOM(this.octaveShift);
     this.bindGlobalKeys();
     this.renderMenu();
@@ -1194,21 +1283,36 @@ class EguchiWebApp {
     }
   }
 
-  triggerMemoryEraser() {
+  startMemoryEraser() {
     this.stopAllAudioAndVisuals();
     const btn = document.getElementById("btnEraseMemory");
     this.isErasing = true;
+    this.eraserStartMs = Date.now();
     if (btn) {
       btn.classList.add("erasing");
-      btn.textContent = "Erasing...";
+      btn.textContent = "Erasing (0.0s)...";
     }
-    this.audio.playMemoryEraser(() => {
-      this.isErasing = false;
-      if (btn) {
-        btn.classList.remove("erasing");
-        btn.textContent = "Erase Memory [M]";
-      }
-    });
+    this.audio.startMemoryEraser();
+    this.eraserUiTimer = setInterval(() => {
+      if (!this.isErasing) return;
+      const elapsed = ((Date.now() - this.eraserStartMs) / 1000).toFixed(1);
+      if (btn) btn.textContent = `Erasing (${elapsed}s)...`;
+    }, 100);
+  }
+
+  stopMemoryEraser() {
+    if (!this.isErasing && !this.eraserUiTimer) return;
+    this.isErasing = false;
+    if (this.eraserUiTimer) {
+      clearInterval(this.eraserUiTimer);
+      this.eraserUiTimer = null;
+    }
+    this.audio.stopMemoryEraser();
+    const btn = document.getElementById("btnEraseMemory");
+    if (btn) {
+      btn.classList.remove("erasing");
+      btn.textContent = "Hold to Erase [M]";
+    }
   }
 
   getActiveChords() {
@@ -1393,15 +1497,8 @@ class EguchiWebApp {
     this.spaceSustainHeld = false;
     this.drillHoldingChord = false;
     this.drillHoldingNote = false;
+    this.stopMemoryEraser();
     this.audio.stopAll();
-    if (this.isErasing) {
-      this.isErasing = false;
-      const btn = document.getElementById("btnEraseMemory");
-      if (btn) {
-        btn.classList.remove("erasing");
-        btn.textContent = "Erase Memory [M]";
-      }
-    }
     this.updatePianoKeyColors();
   }
 
@@ -2047,7 +2144,7 @@ class EguchiWebApp {
       // Universal Audio Controls (Menu / Free Play / Drill)
       if (this.view === "menu" || this.view === "freeplay" || this.view === "drill") {
         if (k === "m") {
-          this.triggerMemoryEraser();
+          if (!e.repeat && !this.isErasing) this.startMemoryEraser();
           return;
         }
         if (e.key === "[") {
@@ -2110,6 +2207,11 @@ class EguchiWebApp {
 
     window.addEventListener("keyup", (e) => {
       const k = e.key.toLowerCase();
+      if (k === "m" && this.isErasing) {
+        this.stopMemoryEraser();
+        return;
+      }
+
       if (this.view === "freeplay") {
         if (e.code === "Space") {
           this.spaceSustainHeld = false;
@@ -2128,6 +2230,10 @@ class EguchiWebApp {
           this.stopDrillAudio();
         }
       }
+    });
+
+    window.addEventListener("blur", () => {
+      this.stopAllAudioAndVisuals();
     });
   }
 }

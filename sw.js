@@ -1,21 +1,34 @@
-const CACHE_NAME = "eguchi-pitch-v4";
-
-// Pre-cache core app shell + all 61 MIDI samples (C2=36 through C7=96)
-const SAMPLE_ASSETS = Array.from({ length: 61 }, (_, i) => `./samples/${36 + i}.m4a`);
-const CORE_ASSETS = ["./", "./index.html", "./manifest.json", ...SAMPLE_ASSETS];
+const CACHE_NAME = "eguchi-pitch-v5";
+const SHELL_ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      // Cache shell strictly; cache samples tolerantly in case only a subset was generated
-      await cache.addAll(["./", "./index.html", "./manifest.json"]);
-      await Promise.allSettled(
-        SAMPLE_ASSETS.map((url) =>
-          fetch(url).then((resp) => {
-            if (resp.status === 200) return cache.put(url, resp);
-          })
-        )
-      );
+      await cache.addAll(SHELL_ASSETS);
+      try {
+        const mfResp = await fetch("./samples/manifest.json");
+        if (mfResp.status === 200) {
+          await cache.put("./samples/manifest.json", mfResp.clone());
+          const mf = await mfResp.json();
+          const sampleUrls = [];
+          for (const info of Object.values(mf.timbres || {})) {
+            for (const m of info.available_midis || []) {
+              sampleUrls.push(`./samples/${info.dir}/${m}.m4a`);
+            }
+          }
+          // Pre-cache in batches of 12 to avoid saturating iOS Safari connections
+          for (let i = 0; i < sampleUrls.length; i += 12) {
+            const batch = sampleUrls.slice(i, i + 12);
+            await Promise.allSettled(
+              batch.map((url) =>
+                fetch(url).then((resp) => {
+                  if (resp.status === 200) return cache.put(url, resp);
+                })
+              )
+            );
+          }
+        }
+      } catch (_) {}
     })
   );
   self.skipWaiting();
@@ -36,7 +49,6 @@ self.addEventListener("fetch", (event) => {
     caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
 
-      // Strip Range header when fetching audio so Safari gets a cacheable HTTP 200 response
       const fetchReq = event.request.headers.has("range")
         ? new Request(event.request.url, { method: "GET", mode: "same-origin" })
         : event.request;

@@ -12,6 +12,7 @@
     :root {
       --bg: #2c303a;
       --header: #22262f;
+      --toolbar: #272c37;
       --card: #343946;
       --btn: #404858;
       --border: #586278;
@@ -50,9 +51,84 @@
       transition: background-color 0.08s linear;
     }
 
-    .header-text h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
-    .header-text p { margin: 3px 0 0 0; font-size: 0.8rem; opacity: 0.85; }
+    .header-text h1 { margin: 0; font-size: 1.22rem; font-weight: 700; }
+    .header-text p { margin: 3px 0 0 0; font-size: 0.78rem; opacity: 0.85; }
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Persistent Audio Control Toolbar */
+    .audio-toolbar {
+      background-color: var(--toolbar);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 9px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toolbar-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    select.timbre-select {
+      background: var(--btn);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      touch-action: manipulation;
+      max-width: 220px;
+    }
+
+    .oct-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+    }
+
+    .oct-btn {
+      border: 0;
+      border-radius: 0;
+      padding: 7px 11px;
+      font-size: 0.84rem;
+      background: var(--btn);
+      color: var(--text);
+    }
+
+    .oct-btn + .oct-btn {
+      border-left: 1px solid var(--border);
+    }
+
+    .oct-btn.active {
+      background: #3062a8;
+      color: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-eraser {
+      background: #6c436b;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+    }
+
+    .btn-eraser.erasing {
+      background: #a4499f;
+      box-shadow: inset 0 0 0 2px #ffffff;
+    }
 
     button {
       background: var(--btn);
@@ -280,6 +356,7 @@
     .drill-card .sub1 { font-size: 1.1rem; font-weight: 700; }
     .drill-card .sub2 { font-size: 0.95rem; font-weight: 600; }
     .drill-card .hint { font-size: 0.82rem; opacity: 0.9; margin-top: 4px; }
+
     .verdict-pill {
       padding: 4px 12px;
       border-radius: 999px;
@@ -340,6 +417,26 @@
   </div>
   <div class="header-actions" id="headerActions"></div>
 </header>
+
+<div class="audio-toolbar" id="audioToolbar">
+  <div class="toolbar-group">
+    <span class="toolbar-label">Instrument</span>
+    <select id="selectTimbre" class="timbre-select" onchange="app.onTimbreSelect(this)">
+      <option value="piano">Salamander Grand Piano</option>
+    </select>
+  </div>
+  <div class="toolbar-group">
+    <span class="toolbar-label">Octave</span>
+    <div class="oct-group">
+      <button id="octBtn_-1" class="oct-btn" onclick="app.setOctaveShift(-1)">-1</button>
+      <button id="octBtn_0" class="oct-btn active" onclick="app.setOctaveShift(0)">0</button>
+      <button id="octBtn_1" class="oct-btn" onclick="app.setOctaveShift(1)">+1</button>
+    </div>
+  </div>
+  <div class="toolbar-group">
+    <button id="btnEraseMemory" class="btn-eraser" onclick="app.triggerMemoryEraser()">Erase Memory [M]</button>
+  </div>
+</div>
 
 <main>
   <!-- VIEW 1: MAIN MENU -->
@@ -438,20 +535,21 @@
       </ul>
     </div>
     <div class="panel-box">
-      <h3>2. Stage Progression &amp; Mastery Gates (Detailed)</h3>
+      <h3>2. Stage Progression &amp; Mastery Gates</h3>
       <ul>
-        <li><strong>Stage 1 — Anchor Chord #1 (Red: C4-E4-G4):</strong> Play only Red across all daily sessions for at least 14 days while the child holds up or names a Red flag, until recognition is completely automatic.</li>
-        <li><strong>Stage 1 — Sequential White-Key Chords (#2–#9):</strong> Introduce one fixed-inversion triad at a time (#2 Yellow C4-F4-A4 through #9 Brown G4-C5-E5). Never unlock the next chord until the child achieves 100% accuracy across all active chords for &ge;10 sessions AND &ge;14 days have elapsed.</li>
-        <li><strong>Stage 2 — Pitch-Name Transition &amp; Black Keys (#10–#14):</strong> Upon unlocking #10 (Gray: A3-C#4-E4), drop all color names and use musical pitch names for all chords. Add the 5 black-key root triads one by one under the same 100% + 14-day gate; enable fallback inversions in Menu [8] only if a chord is persistently confused.</li>
-        <li><strong>Stage 3 — Single-Tone Decomposition:</strong> Once all 14 chords are at 100%, use Stage 3a (Menu [4]) to hold the parent chord [Space] and then hold an isolated component note [Cmd / Hold Note] for the child to name. Once effortless, advance to Stage 3b (Menu [5]) for unprimed single notes across C4-E5.</li>
-        <li><strong>Stage 4 — Multi-Octave &amp; 30-Trial Verification:</strong> Expand isolated single-tone drills across low and high octaves (C2-C7) in Menu [6]. Pass the unprimed, zero-feedback 30/30 Criterion Test (Menu [7]), then continue brief daily check-ins until age 9 to lock in permanent encoding.</li>
+        <li><strong>Stage 1 — Anchor Chord #1 (Red: C4-E4-G4):</strong> Play only Red across all daily sessions for at least 14 days until recognition is automatic.</li>
+        <li><strong>Stage 1 — Sequential White-Key Chords (#2–#9):</strong> Introduce one fixed-inversion triad at a time under the 100% accuracy (&ge;10 sessions) + &ge;14 days gate.</li>
+        <li><strong>Stage 2 — Pitch-Name Transition &amp; Black Keys (#10–#14):</strong> Upon unlocking #10 (Gray: A3-C#4-E4), transition from color labels to musical pitch names.</li>
+        <li><strong>Stage 3 — Single-Tone Decomposition:</strong> Use Stage 3a (Menu [4]) to hold the parent chord [Space] and isolate a single note [Cmd / Hold Note], then progress to unprimed single tones in Stage 3b (Menu [5]).</li>
+        <li><strong>Stage 4 — Multi-Octave &amp; 30-Trial Verification:</strong> Generalize across low and high registers (Menu [6]) and verify with the unprimed, zero-feedback 30/30 test (Menu [7]).</li>
       </ul>
     </div>
     <div class="panel-box">
-      <h3>3. Touch &amp; Keyboard Controls</h3>
+      <h3>3. Chroma Isolation Tools &amp; Shortcuts</h3>
       <ul>
-        <li><strong>Free Play:</strong> Tap/hold any color pad, hotkey ([1]-[9], [Q]-[T], [0] Random), or piano key (F3-F5). Toggle or hold <strong>Sustain Pedal [Space]</strong> to sustain all chords and clicked piano notes.</li>
-        <li><strong>Drills:</strong> Hold <strong>Hold to Play [Space]</strong> to sound the chord/note. Toggle <strong>Self-Quiz [Q]</strong> in Stage 1–2 to hide the chord and pick its color before revealing the answer.</li>
+        <li><strong>Instrument Dropdown:</strong> Switch between Salamander Piano, Nylon Guitar, Electric Guitar, Solo Cello, Tubular Bells, or <strong>Random</strong> (randomizes instrument per trial/press; out-of-range notes fall back to Piano).</li>
+        <li><strong>Octave Shift (`[` / `]`):</strong> Transpose all chords, drill notes, and the Free Play piano keyboard by <strong>-1</strong>, <strong>0</strong>, or <strong>+1</strong> octave.</li>
+        <li><strong>Erase Memory (`[M]`):</strong> Plays a 1.35 s sweep of filtered pink noise layered with off-grid microtonal bursts to clear auditory working memory and block relative-pitch anchoring.</li>
       </ul>
     </div>
   </section>
@@ -494,42 +592,42 @@ const COLOR_RGB = {
 };
 
 const CURRICULUM_CHORDS = [
-  { index: 1,  hotkey: "1", code: "C_root",  color: "Red",          musicalName: "C Major (Root)",     notes: ["C4", "E4", "G4"],   triadNotes: ["C4", "E4", "G4"] },
-  { index: 2,  hotkey: "2", code: "F_2nd",   color: "Yellow",       musicalName: "F Major (2nd Inv)",  notes: ["C4", "F4", "A4"],   triadNotes: ["F4", "A4", "C4"] },
-  { index: 3,  hotkey: "3", code: "G_1st",   color: "Blue",         musicalName: "G Major (1st Inv)",  notes: ["B3", "D4", "G4"],   triadNotes: ["G4", "B3", "D4"] },
-  { index: 4,  hotkey: "4", code: "F_1st",   color: "Black",        musicalName: "F Major (1st Inv)",  notes: ["A3", "C4", "F4"],   triadNotes: ["F4", "A3", "C4"] },
-  { index: 5,  hotkey: "5", code: "G_2nd",   color: "Green",        musicalName: "G Major (2nd Inv)",  notes: ["D4", "G4", "B4"],   triadNotes: ["G4", "B4", "D4"] },
-  { index: 6,  hotkey: "6", code: "C_1st",   color: "Orange",       musicalName: "C Major (1st Inv)",  notes: ["E4", "G4", "C5"],   triadNotes: ["C5", "E4", "G4"] },
-  { index: 7,  hotkey: "7", code: "F_root",  color: "Purple",       musicalName: "F Major (Root)",     notes: ["F4", "A4", "C5"],   triadNotes: ["F4", "A4", "C5"] },
-  { index: 8,  hotkey: "8", code: "G_root",  color: "Pink",         musicalName: "G Major (Root)",     notes: ["G4", "B4", "D5"],   triadNotes: ["G4", "B4", "D5"] },
-  { index: 9,  hotkey: "9", code: "C_2nd",   color: "Brown",        musicalName: "C Major (2nd Inv)",  notes: ["G4", "C5", "E5"],   triadNotes: ["C5", "E5", "G4"] },
-  { index: 10, hotkey: "q", code: "A_root",  color: "Gray",         musicalName: "A Major (Root)",     notes: ["A3", "C#4", "E4"],  triadNotes: ["A3", "C#4", "E4"] },
-  { index: 11, hotkey: "w", code: "D_root",  color: "Tan",          musicalName: "D Major (Root)",     notes: ["D4", "F#4", "A4"],  triadNotes: ["D4", "F#4", "A4"] },
-  { index: 12, hotkey: "e", code: "E_root",  color: "Light Green",  musicalName: "E Major (Root)",     notes: ["E4", "G#4", "B4"],  triadNotes: ["E4", "G#4", "B4"] },
-  { index: 13, hotkey: "r", code: "Bb_root", color: "Light Purple", musicalName: "Bb Major (Root)",    notes: ["Bb3", "D4", "F4"],  triadNotes: ["Bb3", "D4", "F4"] },
-  { index: 14, hotkey: "t", code: "Eb_root", color: "Sky Blue",     musicalName: "Eb Major (Root)",    notes: ["Eb4", "G4", "Bb4"], triadNotes: ["Eb4", "G4", "Bb4"] }
+  { index: 1,  hotkey: "1", code: "C_root",  color: "Red",          musicalName: "C Major (Root)",     notes: ["C4", "E4", "G4"] },
+  { index: 2,  hotkey: "2", code: "F_2nd",   color: "Yellow",       musicalName: "F Major (2nd Inv)",  notes: ["C4", "F4", "A4"] },
+  { index: 3,  hotkey: "3", code: "G_1st",   color: "Blue",         musicalName: "G Major (1st Inv)",  notes: ["B3", "D4", "G4"] },
+  { index: 4,  hotkey: "4", code: "F_1st",   color: "Black",        musicalName: "F Major (1st Inv)",  notes: ["A3", "C4", "F4"] },
+  { index: 5,  hotkey: "5", code: "G_2nd",   color: "Green",        musicalName: "G Major (2nd Inv)",  notes: ["D4", "G4", "B4"] },
+  { index: 6,  hotkey: "6", code: "C_1st",   color: "Orange",       musicalName: "C Major (1st Inv)",  notes: ["E4", "G4", "C5"] },
+  { index: 7,  hotkey: "7", code: "F_root",  color: "Purple",       musicalName: "F Major (Root)",     notes: ["F4", "A4", "C5"] },
+  { index: 8,  hotkey: "8", code: "G_root",  color: "Pink",         musicalName: "G Major (Root)",     notes: ["G4", "B4", "D5"] },
+  { index: 9,  hotkey: "9", code: "C_2nd",   color: "Brown",        musicalName: "C Major (2nd Inv)",  notes: ["G4", "C5", "E5"] },
+  { index: 10, hotkey: "q", code: "A_root",  color: "Gray",         musicalName: "A Major (Root)",     notes: ["A3", "C#4", "E4"] },
+  { index: 11, hotkey: "w", code: "D_root",  color: "Tan",          musicalName: "D Major (Root)",     notes: ["D4", "F#4", "A4"] },
+  { index: 12, hotkey: "e", code: "E_root",  color: "Light Green",  musicalName: "E Major (Root)",     notes: ["E4", "G#4", "B4"] },
+  { index: 13, hotkey: "r", code: "Bb_root", color: "Light Purple", musicalName: "Bb Major (Root)",    notes: ["Bb3", "D4", "F4"] },
+  { index: 14, hotkey: "t", code: "Eb_root", color: "Sky Blue",     musicalName: "Eb Major (Root)",    notes: ["Eb4", "G4", "Bb4"] }
 ];
 
 const BLACK_KEY_INVERSIONS = {
   A_root: [
-    { index: 15, hotkey: "a", code: "A_1st",  color: "Gray-1",         musicalName: "A Major (1st Inv)",  notes: ["C#4", "E4", "A4"],  triadNotes: ["A4", "C#4", "E4"] },
-    { index: 16, hotkey: "s", code: "A_2nd",  color: "Gray-2",         musicalName: "A Major (2nd Inv)",  notes: ["E4", "A4", "C#5"],  triadNotes: ["A4", "C#5", "E4"] }
+    { index: 15, hotkey: "a", code: "A_1st",  color: "Gray-1",         musicalName: "A Major (1st Inv)",  notes: ["C#4", "E4", "A4"] },
+    { index: 16, hotkey: "s", code: "A_2nd",  color: "Gray-2",         musicalName: "A Major (2nd Inv)",  notes: ["E4", "A4", "C#5"] }
   ],
   D_root: [
-    { index: 17, hotkey: "d", code: "D_1st",  color: "Tan-1",          musicalName: "D Major (1st Inv)",  notes: ["F#4", "A4", "D5"],  triadNotes: ["D5", "F#4", "A4"] },
-    { index: 18, hotkey: "f", code: "D_2nd",  color: "Tan-2",          musicalName: "D Major (2nd Inv)",  notes: ["A3", "D4", "F#4"],  triadNotes: ["D4", "F#4", "A3"] }
+    { index: 17, hotkey: "d", code: "D_1st",  color: "Tan-1",          musicalName: "D Major (1st Inv)",  notes: ["F#4", "A4", "D5"] },
+    { index: 18, hotkey: "f", code: "D_2nd",  color: "Tan-2",          musicalName: "D Major (2nd Inv)",  notes: ["A3", "D4", "F#4"] }
   ],
   E_root: [
-    { index: 19, hotkey: "g", code: "E_1st",  color: "Light Green-1",  musicalName: "E Major (1st Inv)",  notes: ["G#4", "B4", "E5"],  triadNotes: ["E5", "G#4", "B4"] },
-    { index: 20, hotkey: "h", code: "E_2nd",  color: "Light Green-2",  musicalName: "E Major (2nd Inv)",  notes: ["B3", "E4", "G#4"],  triadNotes: ["E4", "G#4", "B3"] }
+    { index: 19, hotkey: "g", code: "E_1st",  color: "Light Green-1",  musicalName: "E Major (1st Inv)",  notes: ["G#4", "B4", "E5"] },
+    { index: 20, hotkey: "h", code: "E_2nd",  color: "Light Green-2",  musicalName: "E Major (2nd Inv)",  notes: ["B3", "E4", "G#4"] }
   ],
   Bb_root: [
-    { index: 21, hotkey: "z", code: "Bb_1st", color: "Light Purple-1", musicalName: "Bb Major (1st Inv)", notes: ["D4", "F4", "Bb4"],  triadNotes: ["Bb4", "D4", "F4"] },
-    { index: 22, hotkey: "x", code: "Bb_2nd", color: "Light Purple-2", musicalName: "Bb Major (2nd Inv)", notes: ["F4", "Bb4", "D5"],  triadNotes: ["Bb4", "D5", "F4"] }
+    { index: 21, hotkey: "z", code: "Bb_1st", color: "Light Purple-1", musicalName: "Bb Major (1st Inv)", notes: ["D4", "F4", "Bb4"] },
+    { index: 22, hotkey: "x", code: "Bb_2nd", color: "Light Purple-2", musicalName: "Bb Major (2nd Inv)", notes: ["F4", "Bb4", "D5"] }
   ],
   Eb_root: [
-    { index: 23, hotkey: "c", code: "Eb_1st", color: "Sky Blue-1",     musicalName: "Eb Major (1st Inv)", notes: ["G4", "Bb4", "Eb5"], triadNotes: ["Eb5", "G4", "Bb4"] },
-    { index: 24, hotkey: "v", code: "Eb_2nd", color: "Sky Blue-2",     musicalName: "Eb Major (2nd Inv)", notes: ["Bb3", "Eb4", "G4"], triadNotes: ["Eb4", "G4", "Bb3"] }
+    { index: 23, hotkey: "c", code: "Eb_1st", color: "Sky Blue-1",     musicalName: "Eb Major (1st Inv)", notes: ["G4", "Bb4", "Eb5"] },
+    { index: 24, hotkey: "v", code: "Eb_2nd", color: "Sky Blue-2",     musicalName: "Eb Major (2nd Inv)", notes: ["Bb3", "Eb4", "G4"] }
   ]
 };
 
@@ -544,6 +642,10 @@ function midiToNote(midi) {
   return `${SEMITONE_TO_NAME[midi % 12]}${octave}`;
 }
 
+function shiftMidi(midi, octaveShift) {
+  return Math.max(24, Math.min(108, midi + octaveShift * 12));
+}
+
 function rgbStr(rgb, scale = 1.0) {
   const r = Math.min(255, Math.max(0, Math.round(rgb[0] * scale)));
   const g = Math.min(255, Math.max(0, Math.round(rgb[1] * scale)));
@@ -556,12 +658,23 @@ function contrastFg(rgb) {
   return lum > 148 ? "#14161a" : "#f6f8fc";
 }
 
+// ---------------------------------------------------------------------------
+// Multi-Timbre Web Audio Engine (LRU Buffer Cache + Pink-Noise Memory Eraser)
+// ---------------------------------------------------------------------------
 class WebPianoEngine {
   constructor() {
     this.ctx = null;
-    this.buffers = new Map();
-    this.activeVoices = new Map();
-    this.loadedCount = 0;
+    this.manifest = null;
+    this.legacyFlatLayout = false;
+    this.timbres = {};            // id -> { id, label, dir, availableSet: Set<number>, available_midis: number[] }
+    this.timbreOrder = [];        // ordered timbre IDs
+    this.buffers = new Map();     // "timbreId:midi" -> AudioBuffer (LRU order via Map insertion)
+    this.inflight = new Map();    // "timbreId:midi" -> Promise<AudioBuffer|null>
+    this.maxCachedBuffers = 140;  // Keep decoded PCM RAM safely bounded on iOS Safari
+    this.activeVoices = new Map();// voiceKey -> Array<{ cancelled, stop }>
+    this.pinkNoiseBuffer = null;
+    this.eraserNodes = [];
+    this.eraserTimer = null;
   }
 
   ensureContext() {
@@ -574,91 +687,228 @@ class WebPianoEngine {
     }
   }
 
-  async preloadSamples(onStatus) {
+  async initManifest(onStatus) {
     if (window.location.protocol === "file:") {
       onStatus("Opened via file:// (blocked by browser) — serve over HTTP");
-      return;
+      return [];
     }
-
     this.ensureContext();
-    const midis = [];
-    for (let m = 36; m <= 96; m++) midis.push(m);
 
     try {
-      const probe = await fetch("samples/60.m4a", { cache: "no-store" });
-      if (!probe.ok) {
-        onStatus(`Built-in Synth (samples/60.m4a HTTP ${probe.status})`);
-        return;
+      const resp = await fetch("samples/manifest.json", { cache: "no-store" });
+      if (resp.ok) {
+        const data = await resp.json();
+        this.manifest = data;
+        this.legacyFlatLayout = false;
+        this.timbres = {};
+        this.timbreOrder = [];
+        for (const [id, info] of Object.entries(data.timbres || {})) {
+          this.timbres[id] = {
+            ...info,
+            availableSet: new Set(info.available_midis || [])
+          };
+          this.timbreOrder.push(id);
+        }
+        onStatus(`Manifest loaded (${this.timbreOrder.length} instruments) — warming Piano...`);
+        await this.preloadTimbre("piano", onStatus);
+        return this.timbreOrder;
       }
-      const arr = await probe.arrayBuffer();
-      const buf = await this.ctx.decodeAudioData(arr);
-      this.buffers.set(60, buf);
-      this.loadedCount = 1;
-    } catch (err) {
-      onStatus(`Built-in Synth (${err && err.message ? err.message : err})`);
-      return;
-    }
+    } catch (_) {}
 
-    await Promise.all(
-      midis.filter(m => m !== 60).map(async (m) => {
-        try {
-          const resp = await fetch(`samples/${m}.m4a`);
-          if (resp.ok) {
-            const arr = await resp.arrayBuffer();
-            const buf = await this.ctx.decodeAudioData(arr);
-            this.buffers.set(m, buf);
-            this.loadedCount++;
+    // Fallback to legacy flat samples/60.m4a layout
+    try {
+      const probe = await fetch("samples/60.m4a", { cache: "no-store" });
+      if (probe.ok) {
+        this.legacyFlatLayout = true;
+        const midis = [];
+        for (let m = 36; m <= 96; m++) midis.push(m);
+        this.timbres = {
+          piano: {
+            id: "piano",
+            label: "Salamander Grand Piano",
+            dir: "",
+            available_midis: midis,
+            availableSet: new Set(midis)
           }
-        } catch (_) {}
-      })
-    );
-    onStatus(`Salamander Grand Piano (${this.loadedCount}/61 keys loaded)`);
+        };
+        this.timbreOrder = ["piano"];
+        await this.preloadTimbre("piano", onStatus);
+        return this.timbreOrder;
+      }
+    } catch (_) {}
+
+    this.timbres = {
+      piano: { id: "piano", label: "Built-in Web Audio Synth", dir: "", available_midis: [], availableSet: new Set() }
+    };
+    this.timbreOrder = ["piano"];
+    onStatus("Built-in Web Audio Synth (run build_web_samples.py for SFZ timbres)");
+    return this.timbreOrder;
   }
 
-  startVoice(voiceKey, midi, delaySec = 0) {
-    this.ensureContext();
-    const now = this.ctx.currentTime + delaySec;
-    const gainNode = this.ctx.createGain();
-    gainNode.gain.setValueAtTime(0.92, now);
-    gainNode.connect(this.ctx.destination);
+  getTimbreLabel(timbreId) {
+    if (timbreId === "random") return "Random Instrument";
+    return (this.timbres[timbreId] && this.timbres[timbreId].label) || timbreId;
+  }
 
-    let stopFn;
-    if (this.buffers.has(midi)) {
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.buffers.get(midi);
-      src.connect(gainNode);
-      src.start(now);
-      stopFn = () => {
-        const t = this.ctx.currentTime;
-        gainNode.gain.cancelScheduledValues(t);
-        gainNode.gain.setValueAtTime(gainNode.gain.value, t);
-        gainNode.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
-        setTimeout(() => { try { src.stop(); } catch (_) {} }, 160);
-      };
-    } else {
-      const f0 = 440 * Math.pow(2, (midi - 69) / 12);
-      const oscs = [1, 2, 3].map((k, idx) => {
-        const osc = this.ctx.createOscillator();
-        const subGain = this.ctx.createGain();
-        osc.type = k === 1 ? "triangle" : "sine";
-        osc.frequency.setValueAtTime(f0 * k, now);
-        subGain.gain.setValueAtTime([0.45, 0.22, 0.10][idx], now);
-        osc.connect(subGain);
-        subGain.connect(gainNode);
-        osc.start(now);
-        return osc;
-      });
-      stopFn = () => {
-        const t = this.ctx.currentTime;
-        gainNode.gain.cancelScheduledValues(t);
-        gainNode.gain.setValueAtTime(gainNode.gain.value, t);
-        gainNode.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
-        setTimeout(() => oscs.forEach(o => { try { o.stop(); } catch (_) {} }), 160);
-      };
+  getSampleUrl(timbreId, midi) {
+    if (this.legacyFlatLayout) return `samples/${midi}.m4a`;
+    const info = this.timbres[timbreId];
+    if (!info || !info.dir) return null;
+    return `samples/${info.dir}/${midi}.m4a`;
+  }
+
+  resolvePlayableTimbre(requestedTimbre, midi) {
+    const req = this.timbres[requestedTimbre];
+    if (req && req.availableSet.has(midi)) return requestedTimbre;
+    const piano = this.timbres.piano;
+    if (piano && piano.availableSet.has(midi)) return "piano";
+    return requestedTimbre;
+  }
+
+  pickRandomTimbreForMidis(midis) {
+    const candidates = this.timbreOrder.filter(id => {
+      const t = this.timbres[id];
+      return t && midis.every(m => t.availableSet.has(m));
+    });
+    if (candidates.length > 0) {
+      return candidates[Math.floor(Math.random() * candidates.length)];
     }
+    return "piano";
+  }
+
+  touchLru(key, buf) {
+    if (this.buffers.has(key)) this.buffers.delete(key);
+    this.buffers.set(key, buf);
+    while (this.buffers.size > this.maxCachedBuffers) {
+      const oldestKey = this.buffers.keys().next().value;
+      this.buffers.delete(oldestKey);
+    }
+  }
+
+  async loadBuffer(timbreId, midi) {
+    const key = `${timbreId}:${midi}`;
+    if (this.buffers.has(key)) {
+      const existing = this.buffers.get(key);
+      this.touchLru(key, existing);
+      return existing;
+    }
+    if (this.inflight.has(key)) return this.inflight.get(key);
+
+    const url = this.getSampleUrl(timbreId, midi);
+    if (!url) return null;
+
+    const promise = (async () => {
+      try {
+        this.ensureContext();
+        const resp = await fetch(url);
+        if (!resp.ok) return null;
+        const arr = await resp.arrayBuffer();
+        const decoded = await this.ctx.decodeAudioData(arr);
+        this.touchLru(key, decoded);
+        return decoded;
+      } catch (_) {
+        return null;
+      } finally {
+        this.inflight.delete(key);
+      }
+    })();
+
+    this.inflight.set(key, promise);
+    return promise;
+  }
+
+  async preloadTimbre(timbreId, onStatus) {
+    if (timbreId === "random") {
+      if (onStatus) onStatus(`Random mode active (${this.timbreOrder.length} instruments ready)`);
+      return;
+    }
+    const info = this.timbres[timbreId];
+    if (!info || !info.available_midis.length) return;
+
+    // Prioritize middle register (48..84) first, then remaining playable keys
+    const mid = info.available_midis.filter(m => m >= 48 && m <= 84);
+    const outer = info.available_midis.filter(m => m < 48 || m > 84);
+    const ordered = [...mid, ...outer];
+
+    let loaded = 0;
+    const batchSize = 8;
+    for (let i = 0; i < ordered.length; i += batchSize) {
+      const slice = ordered.slice(i, i + batchSize);
+      const res = await Promise.all(slice.map(m => this.loadBuffer(timbreId, m)));
+      loaded += res.filter(Boolean).length;
+    }
+    if (onStatus) {
+      onStatus(`${info.label} (${loaded}/${ordered.length} keys cached)`);
+    }
+  }
+
+  async ensureNotesLoaded(timbreId, midis) {
+    await Promise.all(midis.map(m => {
+      const actual = this.resolvePlayableTimbre(timbreId, m);
+      return this.loadBuffer(actual, m);
+    }));
+  }
+
+  startVoice(voiceKey, midi, timbreId = "piano") {
+    this.ensureContext();
+    const actualTimbre = this.resolvePlayableTimbre(timbreId, midi);
+    const cacheKey = `${actualTimbre}:${midi}`;
+    const handle = { cancelled: false, stop: () => { handle.cancelled = true; } };
 
     if (!this.activeVoices.has(voiceKey)) this.activeVoices.set(voiceKey, []);
-    this.activeVoices.get(voiceKey).push({ stop: stopFn });
+    this.activeVoices.get(voiceKey).push(handle);
+
+    const launchWithBuffer = (buf) => {
+      if (handle.cancelled) return;
+      const now = this.ctx.currentTime;
+      const gainNode = this.ctx.createGain();
+      gainNode.gain.setValueAtTime(0.92, now);
+      gainNode.connect(this.ctx.destination);
+
+      if (buf) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(gainNode);
+        src.start(now);
+        handle.stop = () => {
+          handle.cancelled = true;
+          const t = this.ctx.currentTime;
+          gainNode.gain.cancelScheduledValues(t);
+          gainNode.gain.setValueAtTime(Math.max(0.0001, gainNode.gain.value), t);
+          gainNode.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
+          setTimeout(() => { try { src.stop(); } catch (_) {} }, 160);
+        };
+      } else {
+        const f0 = 440 * Math.pow(2, (midi - 69) / 12);
+        const oscs = [1, 2, 3].map((k, idx) => {
+          const osc = this.ctx.createOscillator();
+          const subGain = this.ctx.createGain();
+          osc.type = k === 1 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(f0 * k, now);
+          subGain.gain.setValueAtTime([0.45, 0.22, 0.10][idx], now);
+          osc.connect(subGain);
+          subGain.connect(gainNode);
+          osc.start(now);
+          return osc;
+        });
+        handle.stop = () => {
+          handle.cancelled = true;
+          const t = this.ctx.currentTime;
+          gainNode.gain.cancelScheduledValues(t);
+          gainNode.gain.setValueAtTime(Math.max(0.0001, gainNode.gain.value), t);
+          gainNode.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
+          setTimeout(() => oscs.forEach(o => { try { o.stop(); } catch (_) {} }), 160);
+        };
+      }
+    };
+
+    if (this.buffers.has(cacheKey)) {
+      const buf = this.buffers.get(cacheKey);
+      this.touchLru(cacheKey, buf);
+      launchWithBuffer(buf);
+    } else {
+      this.loadBuffer(actualTimbre, midi).then(buf => launchWithBuffer(buf));
+    }
   }
 
   stopVoice(voiceKey) {
@@ -672,18 +922,149 @@ class WebPianoEngine {
     for (const key of Array.from(this.activeVoices.keys())) {
       this.stopVoice(key);
     }
+    this.stopMemoryEraser();
+  }
+
+  // --- Auditory Working-Memory Eraser (Pink Noise + Off-Grid Microtonal Bursts) ---
+  getPinkNoiseBuffer(durationSec = 1.4) {
+    this.ensureContext();
+    if (this.pinkNoiseBuffer) return this.pinkNoiseBuffer;
+    const sr = this.ctx.sampleRate;
+    const length = Math.floor(sr * durationSec);
+    const buffer = this.ctx.createBuffer(1, length, sr);
+    const out = buffer.getChannelData(0);
+
+    // Paul Kellet refined pink noise filter
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    let peak = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      const sample = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+      b6 = white * 0.115926;
+      out[i] = sample;
+      const absVal = Math.abs(sample);
+      if (absVal > peak) peak = absVal;
+    }
+    if (peak > 0) {
+      const scale = 0.9 / peak;
+      for (let i = 0; i < length; i++) out[i] *= scale;
+    }
+    this.pinkNoiseBuffer = buffer;
+    return buffer;
+  }
+
+  stopMemoryEraser() {
+    if (this.eraserTimer) {
+      clearTimeout(this.eraserTimer);
+      this.eraserTimer = null;
+    }
+    this.eraserNodes.forEach(n => {
+      try { n.stop(); } catch (_) {}
+      try { n.disconnect(); } catch (_) {}
+    });
+    this.eraserNodes = [];
+  }
+
+  playMemoryEraser(onDone) {
+    this.ensureContext();
+    this.stopMemoryEraser();
+
+    const duration = 1.35;
+    const now = this.ctx.currentTime + 0.01;
+    const nodes = [];
+
+    // 1. Swept Pink Noise Bed
+    const noiseSrc = this.ctx.createBufferSource();
+    noiseSrc.buffer = this.getPinkNoiseBuffer(duration + 0.1);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.setValueAtTime(1.1, now);
+    filter.frequency.setValueAtTime(380, now);
+    filter.frequency.exponentialRampToValueAtTime(2150, now + duration * 0.52);
+    filter.frequency.exponentialRampToValueAtTime(480, now + duration);
+
+    const noiseGain = this.ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.001, now);
+    noiseGain.gain.linearRampToValueAtTime(0.24, now + 0.07);
+    noiseGain.gain.setValueAtTime(0.22, now + duration - 0.24);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+    noiseSrc.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(this.ctx.destination);
+    noiseSrc.start(now);
+    noiseSrc.stop(now + duration + 0.02);
+    nodes.push(noiseSrc, filter, noiseGain);
+
+    // 2. 10 Rapid Off-Grid Microtonal Bursts / Atonal Clusters (no 12-TET anchor)
+    const burstCount = 10;
+    const step = 0.105;
+    for (let i = 0; i < burstCount; i++) {
+      const t0 = now + 0.04 + i * step;
+      const burstDur = 0.145;
+      // Pick integer MIDI 50..82, then push strictly off-grid (+/- 0.28..0.46 semitones)
+      const baseMidi = 50 + Math.floor(Math.random() * 33);
+      const detuneSign = Math.random() < 0.5 ? -1 : 1;
+      const microPitch = baseMidi + detuneSign * (0.28 + Math.random() * 0.18);
+
+      // Pair ~60% of bursts with a dissonant microtonal cluster voice
+      const pitches = [microPitch];
+      if (Math.random() < 0.6) {
+        const clusterOffset = (Math.random() < 0.5 ? 1 : -1) * (1.35 + Math.random() * 1.45);
+        pitches.push(microPitch + clusterOffset);
+      }
+
+      pitches.forEach((p, pIdx) => {
+        const freq = 440 * Math.pow(2, (p - 69) / 12);
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = (i + pIdx) % 2 === 0 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq, t0);
+        // Slight pitch glide to prevent steady-state pitch encoding
+        osc.frequency.exponentialRampToValueAtTime(freq * (0.97 + Math.random() * 0.06), t0 + burstDur);
+
+        g.gain.setValueAtTime(0.0008, t0);
+        g.gain.linearRampToValueAtTime(0.14 / pitches.length, t0 + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + burstDur);
+
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + burstDur + 0.02);
+        nodes.push(osc, g);
+      });
+    }
+
+    this.eraserNodes = nodes;
+    this.eraserTimer = setTimeout(() => {
+      this.eraserNodes = [];
+      this.eraserTimer = null;
+      if (onDone) onDone();
+    }, Math.ceil((duration + 0.05) * 1000));
   }
 }
 
+// ---------------------------------------------------------------------------
+// Application Controller
+// ---------------------------------------------------------------------------
 class EguchiWebApp {
   constructor() {
     this.audio = new WebPianoEngine();
-    this.audioStatus = "Checking audio samples...";
+    this.audioStatus = "Loading sound manifest...";
     this.state = this.loadState();
 
     this.view = "menu";
     this.freeplayShowAll = false;
     this.spaceSustainHeld = false;
+    this.selectedTimbre = this.state.selectedTimbre || "piano";
+    this.octaveShift = this.state.octaveShift || 0;
+    this.isErasing = false;
 
     this.activeSources = new Map();
     this.pressStack = [];
@@ -711,13 +1092,22 @@ class EguchiWebApp {
     this.lastChordCode = null;
     this.lastPitchClass = null;
 
-    this.buildPianoDOM();
+    this.updateOctaveButtons();
+    this.buildPianoDOM(this.octaveShift);
     this.bindGlobalKeys();
     this.renderMenu();
 
-    this.audio.preloadSamples((status) => {
+    this.audio.initManifest((status) => {
       this.audioStatus = status;
       if (this.view === "menu") this.renderMenu();
+    }).then((timbreIds) => {
+      this.populateTimbreDropdown(timbreIds);
+      if (this.selectedTimbre !== "piano" && (this.selectedTimbre === "random" || this.audio.timbres[this.selectedTimbre])) {
+        this.audio.preloadTimbre(this.selectedTimbre, (st) => {
+          this.audioStatus = st;
+          if (this.view === "menu") this.renderMenu();
+        });
+      }
     });
   }
 
@@ -733,6 +1123,8 @@ class EguchiWebApp {
       extraInversions: [],
       lastUnlockTimestamp: Date.now(),
       perfectSessionsAtLevel: 0,
+      selectedTimbre: "piano",
+      octaveShift: 0,
       history: []
     };
     this.saveState(fresh);
@@ -743,6 +1135,80 @@ class EguchiWebApp {
     try {
       localStorage.setItem("eguchi_trainer_state_v1", JSON.stringify(st));
     } catch (_) {}
+  }
+
+  populateTimbreDropdown(timbreIds) {
+    const sel = document.getElementById("selectTimbre");
+    if (!sel) return;
+    const opts = timbreIds.map(id => `<option value="${id}">${this.audio.getTimbreLabel(id)}</option>`);
+    if (timbreIds.length > 1) {
+      opts.push(`<option value="random">Random (Per Trial / Press)</option>`);
+    }
+    sel.innerHTML = opts.join("");
+    if (this.selectedTimbre !== "random" && !this.audio.timbres[this.selectedTimbre]) {
+      this.selectedTimbre = "piano";
+    }
+    sel.value = this.selectedTimbre;
+  }
+
+  onTimbreSelect(selectEl) {
+    const val = selectEl.value;
+    selectEl.blur(); // Prevent Space from reopening dropdown
+    this.selectedTimbre = val;
+    this.state.selectedTimbre = val;
+    this.saveState();
+
+    this.audio.preloadTimbre(val, (st) => {
+      this.audioStatus = st;
+      if (this.view === "menu") this.renderMenu();
+    });
+
+    if (this.view === "drill" && this.drillData) {
+      this.refreshDrillTimbreAndPrewarm();
+      this.renderDrillBody();
+    }
+  }
+
+  updateOctaveButtons() {
+    [-1, 0, 1].forEach(val => {
+      const btn = document.getElementById(`octBtn_${val}`);
+      if (btn) btn.classList.toggle("active", this.octaveShift === val);
+    });
+  }
+
+  setOctaveShift(shift) {
+    const clamped = Math.max(-1, Math.min(1, shift));
+    if (clamped === this.octaveShift) return;
+    this.stopAllAudioAndVisuals();
+    this.octaveShift = clamped;
+    this.state.octaveShift = clamped;
+    this.saveState();
+    this.updateOctaveButtons();
+    this.buildPianoDOM(this.octaveShift);
+
+    if (this.view === "freeplay") {
+      this.renderFreeplay();
+    } else if (this.view === "drill" && this.drillData) {
+      this.refreshDrillTimbreAndPrewarm();
+      this.renderDrillBody();
+    }
+  }
+
+  triggerMemoryEraser() {
+    this.stopAllAudioAndVisuals();
+    const btn = document.getElementById("btnEraseMemory");
+    this.isErasing = true;
+    if (btn) {
+      btn.classList.add("erasing");
+      btn.textContent = "Erasing...";
+    }
+    this.audio.playMemoryEraser(() => {
+      this.isErasing = false;
+      if (btn) {
+        btn.classList.remove("erasing");
+        btn.textContent = "Erase Memory [M]";
+      }
+    });
   }
 
   getActiveChords() {
@@ -767,6 +1233,9 @@ class EguchiWebApp {
     }
     document.body.style.backgroundColor = "var(--bg)";
     document.getElementById("appHeader").style.backgroundColor = "var(--header)";
+
+    const toolbar = document.getElementById("audioToolbar");
+    toolbar.classList.toggle("hidden", viewName === "progress" || viewName === "instructions");
 
     if (viewName === "menu") {
       document.getElementById("viewMenu").classList.remove("hidden");
@@ -806,6 +1275,7 @@ class EguchiWebApp {
       `Color pads + Sustain pedal + 2-octave piano (${this.state.unlockedCount} unlocked)`;
   }
 
+  // --- Free Play ---
   openFreeplay(showAll) {
     this.freeplayShowAll = showAll;
     this.showView("freeplay");
@@ -849,15 +1319,16 @@ class EguchiWebApp {
     this.pressStack = this.pressStack.filter(t => t !== tok);
     this.pressStack.push(tok);
 
-    const midis = chord.notes.map(noteToMidi);
+    const midis = chord.notes.map(n => shiftMidi(noteToMidi(n), this.octaveShift));
+    const timbreToUse = this.selectedTimbre === "random"
+      ? this.audio.pickRandomTimbreForMidis(midis)
+      : this.selectedTimbre;
+
     const colorRgb = COLOR_RGB[chord.color] || [72, 165, 235];
-    const entry = { chord, midis: new Set(), colorRgb };
+    const entry = { chord, midis: new Set(midis), colorRgb };
     this.activeSources.set(tok, entry);
 
-    midis.forEach(m => {
-      this.audio.startVoice(tok, m, 0);
-      entry.midis.add(m);
-    });
+    midis.forEach(m => this.audio.startVoice(tok, m, timbreToUse));
     this.updateFreeplayVisuals();
   }
 
@@ -889,12 +1360,17 @@ class EguchiWebApp {
     this.physicallyHeld.add(tok);
     this.pressStack = this.pressStack.filter(t => t !== tok);
     this.pressStack.push(tok);
+
+    const timbreToUse = this.selectedTimbre === "random"
+      ? this.audio.pickRandomTimbreForMidis([midi])
+      : this.selectedTimbre;
+
     this.activeSources.set(tok, {
       chord: null,
       midis: new Set([midi]),
       colorRgb: [72, 185, 245]
     });
-    this.audio.startVoice(tok, midi, 0);
+    this.audio.startVoice(tok, midi, timbreToUse);
     this.updateFreeplayVisuals();
   }
 
@@ -915,18 +1391,29 @@ class EguchiWebApp {
     this.physicallyHeld.clear();
     this.pedalSustained.clear();
     this.spaceSustainHeld = false;
+    this.drillHoldingChord = false;
+    this.drillHoldingNote = false;
     this.audio.stopAll();
+    if (this.isErasing) {
+      this.isErasing = false;
+      const btn = document.getElementById("btnEraseMemory");
+      if (btn) {
+        btn.classList.remove("erasing");
+        btn.textContent = "Erase Memory [M]";
+      }
+    }
     this.updatePianoKeyColors();
   }
 
-  buildPianoDOM() {
+  buildPianoDOM(octaveShift = 0) {
     const container = document.getElementById("pianoKeys");
     container.innerHTML = "";
-    const whiteMidis = [53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77];
+    const delta = octaveShift * 12;
+    const whiteMidis = [53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77].map(m => m + delta);
     const blackSpecs = [
       [0, 54], [1, 56], [2, 58], [4, 61], [5, 63],
       [7, 66], [8, 68], [9, 70], [11, 73], [12, 75]
-    ];
+    ].map(([idx, m]) => [idx, m + delta]);
 
     whiteMidis.forEach(m => {
       const el = document.createElement("div");
@@ -992,29 +1479,35 @@ class EguchiWebApp {
     const grid = document.getElementById("padGrid");
     grid.innerHTML = "";
 
-    CURRICULUM_CHORDS.forEach(c => {
-      const isAvail = this.freeplayShowAll || unlockedCodes.has(c.code);
+    const renderPad = (c) => {
       const pad = document.createElement("div");
-      if (!isAvail) {
-        pad.className = "chord-pad locked";
-        pad.textContent = `#${c.index} Locked`;
-        grid.appendChild(pad);
-        return;
-      }
       pad.className = "chord-pad";
       pad.dataset.hotkey = c.hotkey;
       pad.dataset.code = c.code;
       const rgb = COLOR_RGB[c.color];
       pad.style.backgroundColor = rgbStr(rgb);
       pad.style.color = contrastFg(rgb);
+      const shiftedNotes = c.notes.map(n => midiToNote(shiftMidi(noteToMidi(n), this.octaveShift)));
       pad.innerHTML = `
         <div class="hk">[${c.hotkey.toUpperCase()}]</div>
         <div class="cname">${c.color}</div>
         <div class="mname">${c.musicalName}</div>
-        <div class="notes">${c.notes.join("-")}</div>
+        <div class="notes">${shiftedNotes.join("-")}</div>
       `;
       this.bindTouchHold(pad, () => this.startFreeplayChord(c.hotkey), () => this.stopFreeplayChord(c.hotkey));
       grid.appendChild(pad);
+    };
+
+    CURRICULUM_CHORDS.forEach(c => {
+      const isAvail = this.freeplayShowAll || unlockedCodes.has(c.code);
+      if (!isAvail) {
+        const pad = document.createElement("div");
+        pad.className = "chord-pad locked";
+        pad.textContent = `#${c.index} Locked`;
+        grid.appendChild(pad);
+        return;
+      }
+      renderPad(c);
     });
 
     const randPad = document.createElement("div");
@@ -1033,21 +1526,7 @@ class EguchiWebApp {
     if (!this.freeplayShowAll) {
       for (const code of this.state.extraInversions) {
         for (const c of (BLACK_KEY_INVERSIONS[code] || [])) {
-          const pad = document.createElement("div");
-          pad.className = "chord-pad";
-          pad.dataset.hotkey = c.hotkey;
-          pad.dataset.code = c.code;
-          const rgb = COLOR_RGB[c.color];
-          pad.style.backgroundColor = rgbStr(rgb);
-          pad.style.color = contrastFg(rgb);
-          pad.innerHTML = `
-            <div class="hk">[${c.hotkey.toUpperCase()}]</div>
-            <div class="cname">${c.color}</div>
-            <div class="mname">${c.musicalName}</div>
-            <div class="notes">${c.notes.join("-")}</div>
-          `;
-          this.bindTouchHold(pad, () => this.startFreeplayChord(c.hotkey), () => this.stopFreeplayChord(c.hotkey));
-          grid.appendChild(pad);
+          renderPad(c);
         }
       }
     }
@@ -1129,6 +1608,7 @@ class EguchiWebApp {
     });
   }
 
+  // --- Drills ---
   startAutoDrill() {
     const mode = (this.state.unlockedCount < 14 || this.state.stage === "chords_color" || this.state.stage === "chords_pitch")
       ? "chords" : this.state.stage;
@@ -1156,8 +1636,26 @@ class EguchiWebApp {
     this.renderDrill();
   }
 
+  getShiftedDrillMidis() {
+    if (!this.drillData) return { chordMidis: [], noteMidis: [] };
+    return {
+      chordMidis: this.drillData.baseChordMidis.map(m => shiftMidi(m, this.octaveShift)),
+      noteMidis: this.drillData.baseNoteMidis.map(m => shiftMidi(m, this.octaveShift))
+    };
+  }
+
+  refreshDrillTimbreAndPrewarm() {
+    if (!this.drillData) return;
+    const { chordMidis, noteMidis } = this.getShiftedDrillMidis();
+    const allMidis = [...new Set([...chordMidis, ...noteMidis])];
+    this.drillData.timbreId = this.selectedTimbre === "random"
+      ? this.audio.pickRandomTimbreForMidis(allMidis)
+      : this.selectedTimbre;
+    this.audio.ensureNotesLoaded(this.drillData.timbreId, allMidis);
+  }
+
   advanceDrillTrial() {
-    this.stopDrillAudio();
+    this.stopDrillAudio(false);
     this.trialPlayedOnce = false;
     this.drillGuessCode = null;
     this.drillGuessCorrect = null;
@@ -1178,24 +1676,22 @@ class EguchiWebApp {
         chordCode: chord.code,
         chordColor: chord.color,
         headline: usePitch ? chord.musicalName : `${chord.color.toUpperCase()} (${chord.musicalName})`,
-        sub1: `Notes: ${chord.notes.join(" - ")}`,
         colorRgb: COLOR_RGB[chord.color] || [58, 76, 108],
-        chordMidis: [],
-        noteMidis: chord.notes.map(noteToMidi)
+        baseChordMidis: [],
+        baseNoteMidis: chord.notes.map(noteToMidi),
+        timbreId: "piano"
       };
     } else if (this.drillPrimed) {
       const chord = CURRICULUM_CHORDS[Math.floor(Math.random() * CURRICULUM_CHORDS.length)];
-      const chordMidis = chord.notes.map(noteToMidi);
-      const targetMidi = chordMidis[Math.floor(Math.random() * chordMidis.length)];
-      const pcName = SEMITONE_TO_NAME[targetMidi % 12];
+      const baseChordMidis = chord.notes.map(noteToMidi);
+      const targetMidi = baseChordMidis[Math.floor(Math.random() * baseChordMidis.length)];
       this.drillData = {
         chordHeader: `${chord.color.toUpperCase()} — ${chord.musicalName}`,
-        chordNotesStr: chord.notes.join(" - "),
-        noteName: pcName,
-        noteFull: midiToNote(targetMidi),
+        noteName: SEMITONE_TO_NAME[targetMidi % 12],
         colorRgb: COLOR_RGB[chord.color] || [58, 76, 108],
-        chordMidis,
-        noteMidis: [targetMidi]
+        baseChordMidis,
+        baseNoteMidis: [targetMidi],
+        timbreId: "piano"
       };
     } else {
       const low = this.drillMultiOctave ? noteToMidi("C2") : noteToMidi("C4");
@@ -1208,17 +1704,18 @@ class EguchiWebApp {
       this.lastPitchClass = targetMidi % 12;
       this.drillData = {
         headline: SEMITONE_TO_NAME[this.lastPitchClass],
-        sub1: `Exact Pitch: ${midiToNote(targetMidi)}`,
         colorRgb: [58, 76, 108],
-        chordMidis: [],
-        noteMidis: [targetMidi]
+        baseChordMidis: [],
+        baseNoteMidis: [targetMidi],
+        timbreId: "piano"
       };
     }
+    this.refreshDrillTimbreAndPrewarm();
   }
 
   submitDrillGuess(code) {
     if (this.drillMode !== "chords" || !this.drillQuizMode || this.drillGuessCode !== null) return;
-    this.stopDrillAudio();
+    this.stopDrillAudio(false);
     this.drillGuessCode = code;
     this.drillGuessCorrect = (code === this.drillData.chordCode);
     this.drillCompleted += 1;
@@ -1227,7 +1724,7 @@ class EguchiWebApp {
   }
 
   nextDrillAfterGuess() {
-    this.stopDrillAudio();
+    this.stopDrillAudio(false);
     if (this.drillIdx >= this.drillTotal) {
       this.finishDrill();
     } else {
@@ -1239,30 +1736,32 @@ class EguchiWebApp {
   startDrillChordHold() {
     if (this.drillNoFeedback && this.trialPlayedOnce) return;
     this.trialPlayedOnce = true;
-    this.stopDrillAudio();
+    this.stopDrillAudio(false);
     this.drillHoldingChord = true;
-    const midis = this.drillPrimed ? this.drillData.chordMidis : this.drillData.noteMidis;
-    midis.forEach(m => this.audio.startVoice("drill", m, 0));
-    this.renderDrill();
+    const { chordMidis, noteMidis } = this.getShiftedDrillMidis();
+    const midis = this.drillPrimed ? chordMidis : noteMidis;
+    midis.forEach(m => this.audio.startVoice("drill", m, this.drillData.timbreId));
+    this.renderDrillBody();
   }
 
   startDrillNoteHold() {
     if (!this.drillPrimed) return;
-    this.stopDrillAudio();
+    this.stopDrillAudio(false);
     this.drillHoldingNote = true;
-    this.drillData.noteMidis.forEach(m => this.audio.startVoice("drill", m, 0));
-    this.renderDrill();
+    const { noteMidis } = this.getShiftedDrillMidis();
+    noteMidis.forEach(m => this.audio.startVoice("drill", m, this.drillData.timbreId));
+    this.renderDrillBody();
   }
 
-  stopDrillAudio() {
+  stopDrillAudio(rerender = true) {
     this.drillHoldingChord = false;
     this.drillHoldingNote = false;
     this.audio.stopVoice("drill");
-    if (this.view === "drill") this.renderDrill();
+    if (rerender && this.view === "drill") this.renderDrillBody();
   }
 
   scoreDrill(correct) {
-    this.stopDrillAudio();
+    this.stopDrillAudio(false);
     this.drillCompleted += 1;
     if (correct) this.drillCorrect += 1;
     if (this.drillIdx >= this.drillTotal) {
@@ -1274,7 +1773,7 @@ class EguchiWebApp {
   }
 
   finishDrill() {
-    this.stopDrillAudio();
+    this.stopDrillAudio(false);
     if (this.drillCompleted > 0) {
       const pct = ((100 * this.drillCorrect) / this.drillCompleted).toFixed(1);
       document.getElementById("statusBanner").textContent =
@@ -1293,8 +1792,8 @@ class EguchiWebApp {
     const titles = {
       chords: "Stage 1–2 — Active Chords Drill",
       primed: "Stage 3a — Primed Single Notes",
-      middle: "Stage 3b — Middle Register (C4-E5)",
-      multioctave: "Stage 4a — Multi-Octave (C2-C7)",
+      middle: "Stage 3b — Middle Register",
+      multioctave: "Stage 4a — Multi-Octave Drill",
       verify30: "Stage 4b — 30-Trial Criterion Test"
     };
     const isChordQuiz = (this.drillMode === "chords" && this.drillQuizMode);
@@ -1316,10 +1815,17 @@ class EguchiWebApp {
         <button onclick="app.showView('menu')">Menu [ESC]</button>
       `
     );
+    this.renderDrillBody();
+  }
 
+  renderDrillBody() {
+    const isChordQuiz = (this.drillMode === "chords" && this.drillQuizMode);
     const card = document.getElementById("drillCard");
     const ctrls = document.getElementById("drillControls");
     const guessGrid = document.getElementById("drillGuessGrid");
+    const { chordMidis, noteMidis } = this.getShiftedDrillMidis();
+    const timbreLabel = this.audio.getTimbreLabel(this.drillData.timbreId);
+    const octTag = this.octaveShift === 0 ? "" : ` (${this.octaveShift > 0 ? "+1" : "-1"} Oct)`;
 
     if (isChordQuiz) {
       if (this.drillGuessCode === null) {
@@ -1327,7 +1833,7 @@ class EguchiWebApp {
         card.style.color = "#e1e6f0";
         card.innerHTML = `
           <h2>${this.drillHoldingChord ? "Playing Hidden Chord..." : "Play Chord & Pick Its Color"}</h2>
-          <div class="hint">Hold 'Hold to Play' or [Space], then tap the matching color below</div>
+          <div class="hint">Sound: ${timbreLabel}${octTag}  •  Hold [Space], then pick a color below</div>
         `;
       } else {
         const rgb = this.drillData.colorRgb;
@@ -1341,8 +1847,8 @@ class EguchiWebApp {
         card.innerHTML = `
           <div class="verdict-pill">${verdictText}</div>
           <h2>${this.drillData.headline}</h2>
-          <div class="sub1">${this.drillData.sub1}</div>
-          <div class="hint">Hold [Space] to replay, or tap Next Trial [Enter]</div>
+          <div class="sub1">Notes: ${noteMidis.map(midiToNote).join(" - ")}</div>
+          <div class="hint">${timbreLabel}${octTag}  •  Hold [Space] to replay, or tap Next Trial [Enter]</div>
         `;
       }
 
@@ -1379,7 +1885,7 @@ class EguchiWebApp {
       return;
     }
 
-    // Standard Parent-Scored Drill Mode
+    // Standard Parent-Scored Mode
     guessGrid.classList.add("hidden");
     guessGrid.innerHTML = "";
 
@@ -1388,7 +1894,7 @@ class EguchiWebApp {
       card.style.color = "#e1e6f0";
       card.innerHTML = `
         <h2>${this.drillHoldingChord ? "Holding Chord..." : (this.drillHoldingNote ? "Holding Note..." : "Tap & Hold to Play Trial")}</h2>
-        <div class="hint">Answer hidden (Blind Mode)  |  Score with Correct [Y] or Wrong [N]</div>
+        <div class="hint">${timbreLabel}${octTag}  •  Answer hidden (Blind Mode)  |  Score [Y] / [N]</div>
       `;
     } else {
       const rgb = this.drillData.colorRgb;
@@ -1396,26 +1902,31 @@ class EguchiWebApp {
       card.style.color = contrastFg(rgb);
 
       if (this.drillPrimed) {
+        const chordStr = chordMidis.map(midiToNote).join(" - ");
+        const targetFull = midiToNote(noteMidis[0]);
         if (this.drillHoldingChord) {
           card.innerHTML = `
             <h2>CHORD: ${this.drillData.chordHeader}</h2>
-            <div class="sub1">Chord Notes: ${this.drillData.chordNotesStr}</div>
-            <div class="sub2">Isolated Target Note: ${this.drillData.noteName} (${this.drillData.noteFull})</div>
-            <div class="hint">SUSTAINING PARENT CHORD...</div>
+            <div class="sub1">Chord Notes: ${chordStr}</div>
+            <div class="sub2">Isolated Target Note: ${this.drillData.noteName} (${targetFull})</div>
+            <div class="hint">${timbreLabel}${octTag}  •  SUSTAINING PARENT CHORD...</div>
           `;
         } else {
           card.innerHTML = `
             <h2>NOTE: ${this.drillData.noteName}</h2>
-            <div class="sub1">Target Note: ${this.drillData.noteFull}  |  Parent: ${this.drillData.chordHeader}</div>
-            <div class="sub2">Chord Notes: ${this.drillData.chordNotesStr}</div>
-            <div class="hint">${this.drillHoldingNote ? "SUSTAINING SINGLE NOTE..." : "Hold Chord [Space] or Hold Note [Cmd]"}</div>
+            <div class="sub1">Target Note: ${targetFull}  |  Parent: ${this.drillData.chordHeader}</div>
+            <div class="sub2">Chord Notes: ${chordStr}</div>
+            <div class="hint">${timbreLabel}${octTag}  •  ${this.drillHoldingNote ? "SUSTAINING SINGLE NOTE..." : "Hold Chord [Space] or Hold Note [Cmd]"}</div>
           `;
         }
       } else {
+        const subLine = this.drillMode === "chords"
+          ? `Notes: ${noteMidis.map(midiToNote).join(" - ")}`
+          : `Exact Pitch: ${midiToNote(noteMidis[0])}`;
         card.innerHTML = `
           <h2>${this.drillData.headline}</h2>
-          <div class="sub1">${this.drillData.sub1}</div>
-          <div class="hint">${this.drillHoldingChord ? "SUSTAINING..." : "Hold 'Hold to Play' or [Space] to sound"}</div>
+          <div class="sub1">${subLine}</div>
+          <div class="hint">${timbreLabel}${octTag}  •  ${this.drillHoldingChord ? "SUSTAINING..." : "Hold 'Hold to Play' or [Space] to sound"}</div>
         `;
       }
     }
@@ -1448,6 +1959,7 @@ class EguchiWebApp {
     }
   }
 
+  // --- Progression ---
   renderProgress() {
     this.setHeader(
       "Unlock / Relock Chords",
@@ -1521,14 +2033,33 @@ class EguchiWebApp {
     this.renderProgress();
   }
 
+  // --- Global Keyboard Controls ---
   bindGlobalKeys() {
     const heldKeys = new Set();
     window.addEventListener("keydown", (e) => {
+      if (e.target && e.target.tagName === "SELECT") return;
       if (e.key === "Escape") {
         if (this.view !== "menu") this.showView("menu");
         return;
       }
       const k = e.key.toLowerCase();
+
+      // Universal Audio Controls (Menu / Free Play / Drill)
+      if (this.view === "menu" || this.view === "freeplay" || this.view === "drill") {
+        if (k === "m") {
+          this.triggerMemoryEraser();
+          return;
+        }
+        if (e.key === "[") {
+          this.setOctaveShift(this.octaveShift - 1);
+          return;
+        }
+        if (e.key === "]") {
+          this.setOctaveShift(this.octaveShift + 1);
+          return;
+        }
+      }
+
       if (this.view === "menu") {
         const map = {
           "1": () => this.startAutoDrill(),

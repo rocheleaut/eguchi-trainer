@@ -126,9 +126,7 @@
       gap: 10px;
     }
 
-    .menu-grid.setup-grid {
-      gap: 22px;
-    }
+    .menu-grid.setup-grid { gap: 22px; }
 
     @media (max-width: 640px) {
       .menu-grid { grid-template-columns: 1fr; }
@@ -260,7 +258,6 @@
       touch-action: none;
     }
 
-    /* Use inset box-shadow instead of changing border-width to prevent sibling key reflow */
     .white-key.lit, .black-key.lit {
       box-shadow: inset 0 0 0 2px #ffffff;
     }
@@ -268,8 +265,8 @@
     .drill-card {
       border-radius: 16px;
       border: 2px solid rgba(255,255,255,0.85);
-      padding: 28px 18px;
-      min-height: 220px;
+      padding: 26px 18px;
+      min-height: 210px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -282,7 +279,16 @@
     .drill-card h2 { margin: 0; font-size: 1.55rem; }
     .drill-card .sub1 { font-size: 1.1rem; font-weight: 700; }
     .drill-card .sub2 { font-size: 0.95rem; font-weight: 600; }
-    .drill-card .hint { font-size: 0.82rem; opacity: 0.9; margin-top: 6px; }
+    .drill-card .hint { font-size: 0.82rem; opacity: 0.9; margin-top: 4px; }
+    .verdict-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      background: rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
 
     .drill-controls {
       display: grid;
@@ -290,7 +296,26 @@
       gap: 12px;
     }
 
-    .drill-controls button { min-height: 62px; font-size: 1rem; }
+    .drill-controls button { min-height: 58px; font-size: 1rem; }
+
+    .guess-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .guess-btn {
+      min-height: 56px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
 
     .panel-box {
       background: var(--card);
@@ -393,6 +418,7 @@
   <section id="viewDrill" class="hidden">
     <div class="drill-card" id="drillCard"></div>
     <div class="drill-controls" id="drillControls"></div>
+    <div class="guess-grid hidden" id="drillGuessGrid"></div>
   </section>
 
   <!-- VIEW 4: PROGRESSION -->
@@ -425,7 +451,7 @@
       <h3>3. Touch &amp; Keyboard Controls</h3>
       <ul>
         <li><strong>Free Play:</strong> Tap/hold any color pad, hotkey ([1]-[9], [Q]-[T], [0] Random), or piano key (F3-F5). Toggle or hold <strong>Sustain Pedal [Space]</strong> to sustain all chords and clicked piano notes.</li>
-        <li><strong>Drills:</strong> Hold <strong>Hold to Play [Space]</strong> to sound the chord/note (in Stage 3a, hold <strong>Hold Note [Cmd]</strong> for the isolated note). Score with <strong>Correct [Y]</strong> or <strong>Wrong [N]</strong>.</li>
+        <li><strong>Drills:</strong> Hold <strong>Hold to Play [Space]</strong> to sound the chord/note. Toggle <strong>Self-Quiz [Q]</strong> in Stage 1–2 to hide the chord and pick its color before revealing the answer.</li>
       </ul>
     </div>
   </section>
@@ -672,6 +698,9 @@ class EguchiWebApp {
     this.drillCorrect = 0;
     this.drillCompleted = 0;
     this.drillBlind = false;
+    this.drillQuizMode = false;
+    this.drillGuessCode = null;
+    this.drillGuessCorrect = null;
     this.drillNoFeedback = false;
     this.drillPrimed = false;
     this.drillMultiOctave = false;
@@ -1121,9 +1150,18 @@ class EguchiWebApp {
     this.showView("drill");
   }
 
+  toggleDrillQuizMode() {
+    if (this.drillMode !== "chords") return;
+    this.drillQuizMode = !this.drillQuizMode;
+    this.renderDrill();
+  }
+
   advanceDrillTrial() {
     this.stopDrillAudio();
     this.trialPlayedOnce = false;
+    this.drillGuessCode = null;
+    this.drillGuessCorrect = null;
+
     if (this.drillIdx >= this.drillTotal) {
       this.finishDrill();
       return;
@@ -1137,6 +1175,8 @@ class EguchiWebApp {
       this.lastChordCode = chord.code;
       const usePitch = this.state.unlockedCount >= 10 || this.state.stage === "chords_pitch";
       this.drillData = {
+        chordCode: chord.code,
+        chordColor: chord.color,
         headline: usePitch ? chord.musicalName : `${chord.color.toUpperCase()} (${chord.musicalName})`,
         sub1: `Notes: ${chord.notes.join(" - ")}`,
         colorRgb: COLOR_RGB[chord.color] || [58, 76, 108],
@@ -1173,6 +1213,26 @@ class EguchiWebApp {
         chordMidis: [],
         noteMidis: [targetMidi]
       };
+    }
+  }
+
+  submitDrillGuess(code) {
+    if (this.drillMode !== "chords" || !this.drillQuizMode || this.drillGuessCode !== null) return;
+    this.stopDrillAudio();
+    this.drillGuessCode = code;
+    this.drillGuessCorrect = (code === this.drillData.chordCode);
+    this.drillCompleted += 1;
+    if (this.drillGuessCorrect) this.drillCorrect += 1;
+    this.renderDrill();
+  }
+
+  nextDrillAfterGuess() {
+    this.stopDrillAudio();
+    if (this.drillIdx >= this.drillTotal) {
+      this.finishDrill();
+    } else {
+      this.advanceDrillTrial();
+      this.renderDrill();
     }
   }
 
@@ -1237,19 +1297,92 @@ class EguchiWebApp {
       multioctave: "Stage 4a — Multi-Octave (C2-C7)",
       verify30: "Stage 4b — 30-Trial Criterion Test"
     };
+    const isChordQuiz = (this.drillMode === "chords" && this.drillQuizMode);
 
     this.setHeader(
       titles[this.drillMode] || "Drill",
       `Trial ${this.drillIdx}/${this.drillTotal}  |  Score: ${this.drillCorrect}/${this.drillCompleted}`,
       `
-        <button class="btn-purple" onclick="app.drillBlind = !app.drillBlind; app.renderDrill()">
-          ${this.drillBlind ? "Show Answer [B]" : "Hide Answer [B]"}
-        </button>
+        ${this.drillMode === "chords" ? `
+          <button class="${this.drillQuizMode ? "active-pill btn-green" : ""}" onclick="app.toggleDrillQuizMode()">
+            Self-Quiz: ${this.drillQuizMode ? "ON" : "OFF"} [Q]
+          </button>
+        ` : ""}
+        ${!isChordQuiz ? `
+          <button class="btn-purple" onclick="app.drillBlind = !app.drillBlind; app.renderDrill()">
+            ${this.drillBlind ? "Show Answer [B]" : "Hide Answer [B]"}
+          </button>
+        ` : ""}
         <button onclick="app.showView('menu')">Menu [ESC]</button>
       `
     );
 
     const card = document.getElementById("drillCard");
+    const ctrls = document.getElementById("drillControls");
+    const guessGrid = document.getElementById("drillGuessGrid");
+
+    if (isChordQuiz) {
+      if (this.drillGuessCode === null) {
+        card.style.backgroundColor = "#343946";
+        card.style.color = "#e1e6f0";
+        card.innerHTML = `
+          <h2>${this.drillHoldingChord ? "Playing Hidden Chord..." : "Play Chord & Pick Its Color"}</h2>
+          <div class="hint">Hold 'Hold to Play' or [Space], then tap the matching color below</div>
+        `;
+      } else {
+        const rgb = this.drillData.colorRgb;
+        card.style.backgroundColor = rgbStr(rgb);
+        card.style.color = contrastFg(rgb);
+        const pickedChord = this.getActiveChords().find(c => c.code === this.drillGuessCode);
+        const pickedLabel = pickedChord ? pickedChord.color : this.drillGuessCode;
+        const verdictText = this.drillGuessCorrect
+          ? "CORRECT!"
+          : `INCORRECT — You picked ${pickedLabel}`;
+        card.innerHTML = `
+          <div class="verdict-pill">${verdictText}</div>
+          <h2>${this.drillData.headline}</h2>
+          <div class="sub1">${this.drillData.sub1}</div>
+          <div class="hint">Hold [Space] to replay, or tap Next Trial [Enter]</div>
+        `;
+      }
+
+      if (this.drillGuessCode === null) {
+        ctrls.innerHTML = `
+          <button id="btnHoldPlay" class="btn-blue ${this.drillHoldingChord ? "active-pill" : ""}">
+            ${this.drillHoldingChord ? "Playing..." : "Hold to Play [Space]"}
+          </button>
+        `;
+        this.bindTouchHold(document.getElementById("btnHoldPlay"), () => this.startDrillChordHold(), () => this.stopDrillAudio());
+
+        const activeChords = this.getActiveChords();
+        const usePitch = this.state.unlockedCount >= 10 || this.state.stage === "chords_pitch";
+        guessGrid.classList.remove("hidden");
+        guessGrid.innerHTML = activeChords.map(c => {
+          const rgb = COLOR_RGB[c.color];
+          const label = usePitch ? c.musicalName : c.color;
+          return `<button class="guess-btn" style="background-color:${rgbStr(rgb)}; color:${contrastFg(rgb)};" onclick="app.submitDrillGuess('${c.code}')">
+            <span>${label}</span>
+          </button>`;
+        }).join("");
+      } else {
+        const nextLabel = this.drillIdx >= this.drillTotal ? "Finish Session [Enter]" : "Next Trial [Enter]";
+        ctrls.innerHTML = `
+          <button id="btnHoldPlay" class="btn-blue ${this.drillHoldingChord ? "active-pill" : ""}">
+            ${this.drillHoldingChord ? "Playing..." : "Replay Chord [Space]"}
+          </button>
+          <button class="btn-green" onclick="app.nextDrillAfterGuess()">${nextLabel}</button>
+        `;
+        this.bindTouchHold(document.getElementById("btnHoldPlay"), () => this.startDrillChordHold(), () => this.stopDrillAudio());
+        guessGrid.classList.add("hidden");
+        guessGrid.innerHTML = "";
+      }
+      return;
+    }
+
+    // Standard Parent-Scored Drill Mode
+    guessGrid.classList.add("hidden");
+    guessGrid.innerHTML = "";
+
     if (this.drillBlind) {
       card.style.backgroundColor = "#343946";
       card.style.color = "#e1e6f0";
@@ -1287,7 +1420,6 @@ class EguchiWebApp {
       }
     }
 
-    const ctrls = document.getElementById("drillControls");
     const locked = this.drillNoFeedback && this.trialPlayedOnce && !this.drillHoldingChord;
     if (this.drillPrimed) {
       ctrls.innerHTML = `
@@ -1330,12 +1462,18 @@ class EguchiWebApp {
     let unlockBtnHtml = "";
     if (this.state.unlockedCount < CURRICULUM_CHORDS.length) {
       const nxt = CURRICULUM_CHORDS[this.state.unlockedCount];
-      unlockBtnHtml = `<button class="btn-green" onclick="app.unlockNextChord()">Unlock #${nxt.index} (${nxt.color})</button>`;
+      const nxtRgb = COLOR_RGB[nxt.color];
+      unlockBtnHtml = `<button style="background-color:${rgbStr(nxtRgb)}; color:${contrastFg(nxtRgb)}; border:2px solid rgba(255,255,255,0.55);" onclick="app.unlockNextChord()">
+        Unlock #${nxt.index} (${nxt.color})
+      </button>`;
     }
 
     let relockBtnHtml = "";
     if (this.state.unlockedCount > 1) {
-      relockBtnHtml = `<button class="btn-red" onclick="app.relockLastChord()">Relock #${cur.index} (${cur.color})</button>`;
+      const curRgb = COLOR_RGB[cur.color];
+      relockBtnHtml = `<button style="background-color:${rgbStr(curRgb)}; color:${contrastFg(curRgb)}; border:2px solid rgba(255,255,255,0.55);" onclick="app.relockLastChord()">
+        Relock #${cur.index} (${cur.color})
+      </button>`;
     }
 
     unlockBox.innerHTML = `
@@ -1421,13 +1559,18 @@ class EguchiWebApp {
         if (e.code === "Space") {
           e.preventDefault();
           if (!this.drillHoldingChord) this.startDrillChordHold();
+        } else if (e.key === "Enter" && this.drillMode === "chords" && this.drillQuizMode && this.drillGuessCode !== null) {
+          e.preventDefault();
+          this.nextDrillAfterGuess();
         } else if (e.key === "Meta" || e.key === "Control") {
           if (this.drillPrimed && !this.drillHoldingNote) this.startDrillNoteHold();
-        } else if (k === "y") {
+        } else if (k === "q" && this.drillMode === "chords") {
+          this.toggleDrillQuizMode();
+        } else if (k === "y" && !(this.drillMode === "chords" && this.drillQuizMode)) {
           this.scoreDrill(true);
-        } else if (k === "n") {
+        } else if (k === "n" && !(this.drillMode === "chords" && this.drillQuizMode)) {
           this.scoreDrill(false);
-        } else if (k === "b") {
+        } else if (k === "b" && !(this.drillMode === "chords" && this.drillQuizMode)) {
           this.drillBlind = !this.drillBlind;
           this.renderDrill();
         }

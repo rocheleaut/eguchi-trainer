@@ -1,4 +1,4 @@
-const CACHE_NAME = "eguchi-pitch-v3";
+const CACHE_NAME = "eguchi-pitch-v4";
 
 // Pre-cache core app shell + all 61 MIDI samples (C2=36 through C7=96)
 const SAMPLE_ASSETS = Array.from({ length: 61 }, (_, i) => `./samples/${36 + i}.m4a`);
